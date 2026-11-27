@@ -1,0 +1,66 @@
+plugins {
+    id "com.android.application"
+}
+
+// Pointeuse: work-hours tracker. The UI is assets/index.html in a WebView (data in
+// localStorage, mirrored to a private file), MainActivity adds what a page cannot do:
+// ongoing chronometer notification, saving CSV/backup files to Downloads, sharing, file picker.
+// Build: python pointeuse/android/build_apk.py
+// Release key of the personal apps: android/keystore.properties (never in git), with storeFile,
+// storePassword, keyAlias, keyPassword. Without it, release builds fall back to the debug key.
+def keystoreFile = rootProject.file("keystore.properties")
+def keystore = new Properties()
+if (keystoreFile.exists()) keystoreFile.withInputStream { keystore.load(it) }
+
+android {
+    namespace "fr.pointeuse.app"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "fr.pointeuse.app"
+        minSdk 24
+        targetSdk 36
+        versionCode 28
+        versionName "2.2"
+    }
+
+    signingConfigs {
+        release {
+            if (keystoreFile.exists()) {
+                storeFile file(keystore["storeFile"])
+                storePassword keystore["storePassword"]
+                keyAlias keystore["keyAlias"]
+                keyPassword keystore["keyPassword"]
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig keystoreFile.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    // direct: APK shared by link, updates itself from your own server.
+    // play: Google Play Store (AAB), no self-update (forbidden by Play), Play delivers the updates.
+    flavorDimensions "store"
+    productFlavors {
+        direct {
+            dimension "store"
+            buildConfigField "boolean", "PLAY", "false"
+        }
+        play {
+            dimension "store"
+            buildConfigField "boolean", "PLAY", "true"
+        }
+    }
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

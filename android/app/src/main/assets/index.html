@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Pointeuse</title>
+<style id="css">
+:root{
+  --bg:#0b0f1a;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.08);
+  --txt:#e8ecf5;--mut:#8b93a7;--acc:#7c5cff;--acc2:#22d3ee;--accl:#c9bcff;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;
+  --r:20px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;font-size:15px;height:100%}
+body{background:radial-gradient(120% 420px at 0% 0%,rgba(110,70,255,.35),transparent 70%),radial-gradient(90% 380px at 100% 0%,rgba(14,116,144,.38),transparent 70%),var(--bg);background-repeat:no-repeat;overflow-x:hidden}
+main{padding:18px 16px 118px;max-width:560px;margin:0 auto}
+h1{font-size:30px;font-weight:700;letter-spacing:-.6px}
+h2{font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:1.4px;margin:24px 6px 10px}
+.top{display:flex;align-items:center;justify-content:space-between;margin:6px 4px 14px}
+.sub{color:var(--mut);font-size:13px;margin-top:2px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.row{display:flex;align-items:center;gap:10px}
+.sp{flex:1}
+.mut{color:var(--mut)}
+.small{font-size:12px}
+.qm{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--txt);font-size:11px;font-weight:700;margin-left:4px;vertical-align:middle}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.btn{padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.07);font-weight:600;transition:transform .12s}
+.btn:active{transform:scale(.96)}
+.btn.pri{background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 10px 28px rgba(124,92,255,.4)}
+.btn.bad{background:rgba(248,113,113,.15);color:var(--bad)}
+.btn.full{width:100%}
+input,select,textarea{font:inherit;color:var(--txt);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:11px 12px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+select option{background:#151a28}
+label{display:block;font-size:12px;color:var(--mut);margin:12px 2px 6px}
+
+/* Ring */
+.hero{display:flex;flex-direction:column;align-items:center;min-width:0;padding:22px 16px 18px}
+.ring{position:relative;width:240px;height:240px}
+.ring svg{transform:rotate(-90deg)}
+.ring .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.clock{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.state{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1.5px;padding:4px 10px;border-radius:99px;margin-bottom:6px}
+.st-off{background:rgba(255,255,255,.07);color:var(--mut)}
+.st-on{background:rgba(52,211,153,.15);color:var(--ok)}
+.st-pause{background:rgba(251,191,36,.15);color:var(--warn)}
+.pulse{animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.55}}
+.actions{display:flex;gap:12px;margin-top:18px;width:100%}
+.actions .btn{flex:1;padding:16px;font-size:16px}
+.bigbtn{width:100%;padding:18px;font-size:17px;border-radius:20px}
+
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 14px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:13px;display:flex;align-items:center;gap:7px}
+.chip.on{border-color:var(--c,var(--acc));background:color-mix(in srgb,var(--c,var(--acc)) 20%,transparent)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c,var(--acc));flex:none}
+
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:18px;padding:12px 13px}
+.stat b{display:block;font-size:19px;font-variant-numeric:tabular-nums;margin-top:3px}
+.stat span{font-size:11px;color:var(--mut)}
+.stat b.o{color:var(--warn)}.stat b.g{color:var(--ok)}
+
+.insight{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(124,92,255,.12),rgba(34,211,238,.06));border:1px solid rgba(124,92,255,.25);margin-bottom:10px;font-size:14px;line-height:1.4}
+.insight i{font-style:normal;font-size:18px}
+.alert{background:rgba(251,191,36,.10);border-color:rgba(251,191,36,.35)}
+
+.list .it{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.list .it:last-child{border-bottom:0}
+.it .t{font-variant-numeric:tabular-nums}
+.it .d{font-weight:700;font-variant-numeric:tabular-nums}
+.bar{width:4px;align-self:stretch;border-radius:4px;background:var(--c,var(--acc))}
+.dayhdr{display:flex;justify-content:space-between;margin:18px 6px 6px;font-size:13px;color:var(--mut)}
+.dayhdr b{color:var(--txt)}
+.wk{padding:14px;margin-bottom:10px;border-radius:20px}
+.wk .wh{display:flex;align-items:center;gap:12px}
+.wk .wh .sp{min-width:0}
+.wk .mini{display:flex;gap:4px;align-items:flex-end;height:30px}
+.wk .mini div{width:6px;border-radius:3px;background:linear-gradient(var(--acc2),var(--acc));min-height:3px}
+.wk .mini div.z{background:rgba(255,255,255,.1)}
+.wk .mini div.ot{background:linear-gradient(#fde68a,#f59e0b)}
+.wk .chev{color:var(--mut);transition:transform .2s;font-size:18px}
+.wk.open .chev{transform:rotate(90deg)}
+.wk .wd{display:none;margin-top:6px}
+.wk.open .wd{display:block}
+.wk .dayhdr{margin:12px 2px 2px}
+.mhdr{display:flex;justify-content:space-between;align-items:baseline;margin:22px 4px 10px}
+.mhdr b{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:1.4px;font-weight:600}
+
+/* Week chart */
+.chart{display:flex;align-items:flex-end;gap:8px;height:170px;position:relative;padding-top:10px}
+.chart .col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:6px}
+.chart .b{width:70%;max-width:28px;border-radius:9px;background:linear-gradient(180deg,var(--acc2),var(--acc));min-height:3px;position:relative;transition:height .5s}
+.chart .b.ot{background:linear-gradient(180deg,#fde68a,#f59e0b)}
+.chart .b.today{box-shadow:0 0 0 2px rgba(255,255,255,.55),0 0 18px rgba(34,211,238,.35)}
+.chart .lb{font-size:11px;color:var(--mut)}
+.chart .v{font-size:10px;color:var(--mut);font-variant-numeric:tabular-nums}
+.target{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,255,255,.3)}
+.target span{position:absolute;right:0;top:-16px;font-size:10px;color:var(--mut)}
+
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.nav button{width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.06);font-size:18px}
+
+.ag{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+#v-hist>.card{margin:0 -10px;padding:12px 4px!important}
+.ag .h{font-size:10px;color:var(--mut);text-align:center;padding-bottom:2px}
+.ag .c{min-height:84px;border-radius:8px;padding:3px 2px 4px;background:rgba(255,255,255,.035);overflow:hidden;display:flex;flex-direction:column;gap:1px}
+.ag .c.out{background:none}
+.ag .c .n{font-size:10px;color:var(--mut);font-weight:600}
+.ag .c.now .n{color:#fff;background:var(--acc);border-radius:6px;padding:0 4px;align-self:flex-start}
+.ag .c.on{background:rgba(124,92,255,.16)}
+.ag .c.ot{background:rgba(251,191,36,.16)}
+.ag .c.sel{outline:2px solid var(--acc2)}
+.ag .c b{font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.ag .c .tm{font-size:9px;color:var(--accl);letter-spacing:-.3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ag .c .pz{color:var(--warn);opacity:.9}
+.ag .c .nt{font-size:9px;line-height:1.2;color:var(--txt);opacity:.8;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
+.ag .wt{grid-column:1/-1;display:flex;justify-content:space-between;font-size:11px;color:var(--mut);padding:2px 6px 6px}
+.ag .wt b{color:var(--txt)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .h{font-size:10px;color:var(--mut);text-align:center}
+.cal .c{aspect-ratio:1;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:12px;background:rgba(255,255,255,.04);font-variant-numeric:tabular-nums}
+.cal .c.now{outline:2px solid rgba(255,255,255,.5)}
+.cal .c.sel{outline:2px solid var(--acc2);box-shadow:0 0 14px rgba(34,211,238,.4)}
+.calday{margin-top:12px;padding:4px 12px 6px;border-radius:16px;background:rgba(34,211,238,.07);border:1px solid rgba(34,211,238,.25)}
+
+.prow{display:flex;align-items:center;gap:10px;margin:10px 0}
+.pbar{height:8px;border-radius:8px;background:rgba(255,255,255,.06);overflow:hidden;flex:1}
+.pbar div{height:100%;background:var(--c,var(--acc));border-radius:8px}
+
+/* Bottom nav */
+.tabs{position:fixed;left:12px;right:12px;bottom:12px;max-width:536px;margin:0 auto;display:flex;justify-content:space-around;padding:8px 6px;background:rgba(18,22,38,.92);border:1px solid var(--line);border-radius:24px;box-shadow:0 12px 40px rgba(0,0,0,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:5}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mut);padding:6px 12px;border-radius:12px;flex:1}
+.tabs button svg{width:22px;height:22px;padding:3px;box-sizing:content-box;border-radius:10px;transition:.2s}
+.tabs button.on{color:var(--txt)}
+.tabs button.on svg{color:var(--acc2);background:rgba(34,211,238,.16)}
+
+
+/* Sheet */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10;display:none;align-items:flex-end;justify-content:center}
+.veil.open{display:flex}
+.sheet{background:#121726;border:1px solid var(--line);border-radius:24px 24px 0 0;width:100%;max-width:560px;padding:10px 18px 22px;max-height:92vh;overflow:auto;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.grab{width:40px;height:4px;border-radius:4px;background:rgba(255,255,255,.2);margin:4px auto 12px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#1f2638;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+.switch{position:relative;width:46px;height:28px;flex:none}
+.switch input{display:none}
+.switch span{position:absolute;inset:0;border-radius:99px;background:rgba(255,255,255,.12);transition:.2s}
+.switch span:after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+.switch input:checked+span{background:var(--acc)}
+.switch input:checked+span:after{left:21px}
+.nowbtn{font-size:11px;color:var(--acc2);padding:2px 8px;border-radius:99px;background:rgba(34,211,238,.1)}
+.del{color:var(--bad);width:38px;height:38px;border-radius:12px;background:rgba(248,113,113,.1);display:flex;align-items:center;justify-content:center;flex:none}
+.del:active{transform:scale(.9)}
+.pbar.upd{height:6px;margin-top:10px}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.cheer{display:inline-block;margin-top:10px;padding:6px 12px;border-radius:99px;background:rgba(124,92,255,.15);border:1px solid rgba(124,92,255,.35);font-size:12.5px;color:#c9bcff}
+.cheer:empty{display:none}
+.dring{display:flex;flex-direction:column;align-items:center;margin-bottom:12px;padding:20px 16px 16px}
+.rings{position:relative;width:250px;height:250px;filter:drop-shadow(0 0 22px rgba(124,92,255,.35))}
+.rings svg{width:100%;height:100%;transform:rotate(-90deg)}
+.rings circle{fill:none;stroke-width:15;stroke-linecap:round;transition:stroke-dashoffset .8s ease}
+.rings .bg{stroke:rgba(255,255,255,.07)}
+.rings .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.rings .ctr b{font-size:40px;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;line-height:1.1}
+.prings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.pr{display:flex;flex-direction:column;align-items:center;text-align:center}
+.pr .rw{position:relative;width:100%;max-width:104px;aspect-ratio:1}
+.pr svg{width:100%;height:100%;transform:rotate(-90deg)}
+.pr circle{fill:none;stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset .8s ease}
+.pr .bg{stroke:rgba(255,255,255,.07)}
+.pr .v{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.pr .k{font-size:12px;color:var(--mut);margin-top:6px}
+.pr .k b{display:block;color:var(--txt);font-size:11px;font-weight:500;opacity:.6}
+.rlegend{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:16px}
+.rlegend .l{display:flex;align-items:center;gap:10px;font-size:14px}
+.rlegend .l i{width:10px;height:10px;border-radius:50%;flex:none}
+.rlegend .l span{flex:1;color:var(--mut)}
+.seg{display:flex;padding:4px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.seg button{flex:1;padding:10px;border-radius:12px;color:var(--mut);font-weight:600;transition:.2s}
+.seg button.on{background:linear-gradient(135deg,rgba(124,92,255,.55),rgba(91,140,255,.35));color:#fff}
+.netcard{text-align:center;border-radius:22px;padding:18px;background:linear-gradient(135deg,rgba(124,92,255,.3),rgba(34,211,238,.14));border:1px solid rgba(255,255,255,.12)}
+.pill{font-size:10.5px;padding:2px 8px;border-radius:99px;background:rgba(251,191,36,.15);color:var(--warn);margin-left:6px;font-weight:600;vertical-align:middle}
+.themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.themes button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px;border-radius:16px;background:rgba(255,255,255,.04);border:2px solid transparent;font-size:12.5px;color:var(--mut)}
+.themes button.on{border-color:var(--acc2);color:var(--txt);background:rgba(255,255,255,.08)}
+.themes button i{width:42px;height:42px;border-radius:50%;display:block;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.view{display:none}
+.view.on{display:block;animation:fade .2s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+.view.on.from-r{animation:fromR .22s ease-out}
+.view.on.from-l{animation:fromL .22s ease-out}
+@keyframes fromR{from{opacity:0;transform:translateX(40px)}}
+@keyframes fromL{from{opacity:0;transform:translateX(-40px)}}
+</style>
+</head>
+<body>
+<div id="boot" style="position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#c9bcff;font:16px sans-serif;z-index:99;background:#0b0f1a;padding:24px;text-align:center">Chargement de la Pointeuse…<div id="boot-err" style="color:#fca5a5;font-size:13px;word-break:break-word"></div></div>
+<script>
+/* If the page cannot start on a phone, show why instead of a black screen. */
+function bootErr(m) {
+  var b = document.getElementById("boot"), e = document.getElementById("boot-err");
+  if (!b || !e) return;
+  b.style.display = "flex";
+  var v = (navigator.userAgent.match(/Chrome\/([\d.]+)/) || [])[1] || "?";
+  e.textContent += "Erreur : " + m + " (moteur web " + v + ", Android " + ((navigator.userAgent.match(/Android ([\d.]+)/) || [])[1] || "?") + ") ";
+}
+window.onerror = function (msg, src, line) { bootErr(msg + " ligne " + line); };
+window.addEventListener("unhandledrejection", function (ev) { bootErr(String(ev.reason)); });
+</script>
+<main>
+
+<!-- ============ AUJOURD'HUI ============ -->
+<section class="view on" id="v-home">
+  <div class="top">
+    <div><div class="sub" id="home-ver" style="font-size:10px;margin:0 0 1px;opacity:.7"></div><h1 id="hello">Bonjour</h1><div class="sub" id="today-date"></div><div class="cheer" id="cheer"></div></div>
+    <div style="text-align:right"><div id="now-clock" style="font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-1px;color:var(--acc2)"></div><div class="sub small" id="now-sec"></div></div>
+  </div>
+  <div id="upd"></div>
+  <div id="restore-hint"></div>
+  <div class="card dring">
+    <div class="rings"><svg viewBox="0 0 250 250">
+      <defs><linearGradient id="gDay" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--acc2)"/></linearGradient>
+      <linearGradient id="gMon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--accl)"/></linearGradient></defs>
+      <circle class="bg" cx="125" cy="125" r="114"/><circle id="r-mon" cx="125" cy="125" r="114" stroke="url(#gMon)"/>
+      <circle class="bg" cx="125" cy="125" r="94"/><circle id="r-week" cx="125" cy="125" r="94"/>
+      <circle class="bg" cx="125" cy="125" r="74"/><circle id="r-day" cx="125" cy="125" r="74" stroke="url(#gDay)"/>
+    </svg>
+    <div class="ctr"><div class="sub small">Aujourd'hui</div><b id="d-work">0h00</b><div class="sub" id="d-goal"></div></div></div>
+    <div class="rlegend">
+      <div class="l"><i style="background:linear-gradient(135deg,var(--acc2),var(--acc))"></i><span>Aujourd'hui</span><b id="d-leg"></b></div>
+      <div class="l"><i style="background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 50%,#000),color-mix(in srgb,var(--acc) 50%,#fff))"></i><span>Semaine</span><b id="d-week"></b></div>
+      <div class="l"><i style="background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 45%,#fff),color-mix(in srgb,var(--acc) 55%,#000))"></i><span id="m-leg-t">Ce mois</span><b id="m-leg"></b></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row"><b class="sp" style="font-size:17px">Saisir mes heures</b><div class="row" id="f-quick" style="gap:6px"></div></div>
+    <label>Date</label><input type="date" id="f-d">
+    <div class="g2">
+      <div><label class="row">Début<span class="sp"></span><button class="nowbtn" onclick="nowInto('f-s')">maintenant</button></label><input type="time" id="f-s"></div>
+      <div><label class="row">Fin<span class="sp"></span><button class="nowbtn" onclick="nowInto('f-e')">maintenant</button></label><input type="time" id="f-e"></div>
+      <div><label>Pause (min)</label><input type="number" min="0" step="5" id="f-p"></div>
+      <div><label>Note</label><input id="f-n" placeholder="Facultatif"></div>
+    </div>
+    <label>Projet</label><div class="chips" id="proj-chips"></div>
+    <button class="btn pri bigbtn" style="margin-top:14px" onclick="addFromForm()">Enregistrer</button>
+    <div class="insight" id="f-prev" style="margin:12px 0 0"></div>
+  </div>
+  <div class="card dring" id="pay-rings" style="margin-top:12px">
+    <div class="row" style="width:100%;margin-bottom:12px"><b class="sp" style="font-size:17px">Mon salaire net</b><span class="sub small">estimation</span></div>
+    <div class="rings"><svg viewBox="0 0 250 250">
+      <defs><linearGradient id="gPd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--acc2)"/></linearGradient>
+      <linearGradient id="gPw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--acc) 58%,#000)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--acc) 85%,#000)"/></linearGradient>
+      <linearGradient id="gPm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--accl)"/></linearGradient></defs>
+      <circle class="bg" cx="125" cy="125" r="114"/><circle id="pr-m" cx="125" cy="125" r="114" stroke="url(#gPm)"/>
+      <circle class="bg" cx="125" cy="125" r="94"/><circle id="pr-w" cx="125" cy="125" r="94" stroke="url(#gPw)"/>
+      <circle class="bg" cx="125" cy="125" r="74"/><circle id="pr-d" cx="125" cy="125" r="74" stroke="url(#gPd)"/>
+    </svg>
+    <div class="ctr"><div class="sub small" id="pc-t">Ce mois</div><b id="pc-v" style="font-size:32px">0 €</b><div class="sub small">net</div></div></div>
+    <div class="rlegend">
+      <div class="l"><i style="background:linear-gradient(135deg,var(--acc2),var(--acc))"></i><span>Aujourd'hui</span><b id="pk-d"></b></div>
+      <div class="l"><i style="background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 50%,#000),color-mix(in srgb,var(--acc) 50%,#fff))"></i><span>Semaine</span><b id="pk-w"></b></div>
+      <div class="l"><i style="background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 45%,#fff),color-mix(in srgb,var(--acc) 55%,#000))"></i><span id="pk-mt">Ce mois</span><b id="pk-m"></b></div>
+    </div>
+  </div>
+
+  <div style="margin-top:12px" id="insights"></div>
+
+  <div class="stats" style="margin-top:4px">
+    <div class="stat"><span>Semaine</span><b id="s-week">0h00</b></div>
+    <div class="stat"><span>Heures sup</span><b id="s-ot" class="o">0h00</b></div>
+    <div class="stat"><span>Net du jour</span><b id="s-money" class="g">-</b></div>
+  </div>
+
+  <h2 id="day-title">Heures du jour</h2>
+  <div class="card list" id="today-list"></div>
+</section>
+
+<!-- ============ STATS ============ -->
+<section class="view" id="v-stats">
+  <div class="top"><div><h1>Stats</h1><div class="sub">Semaine, mois, projets</div></div></div>
+  <div class="card">
+    <div class="nav"><button onclick="shiftWeek(-1)">&#8249;</button><div style="text-align:center"><b id="wk-title"></b><div class="sub" id="wk-sub"></div></div><button onclick="shiftWeek(1)">&#8250;</button></div>
+    <div class="chart" id="chart"></div>
+  </div>
+  <div class="stats" style="margin-top:10px">
+    <div class="stat"><span>Total</span><b id="w-total"></b></div>
+    <div class="stat"><span id="w-ot25-l">Sup x1,25</span><b id="w-ot25" class="o"></b></div>
+    <div class="stat"><span id="w-ot50-l">Sup x1,5</span><b id="w-ot50" class="o"></b></div>
+    <div class="stat"><span>Moy./jour</span><b id="w-avg"></b></div>
+    <div class="stat"><span>Pauses</span><b id="w-pause"></b></div>
+    <div class="stat"><span>Net estimé</span><b id="w-money" class="g"></b></div>
+  </div>
+  <div class="row" style="margin-top:10px"><button class="btn full" onclick="shareWeek()">Partager le récap de la semaine</button></div>
+
+  <h2>Mois</h2>
+  <div class="card">
+    <div class="nav"><button onclick="shiftMonth(-1)">&#8249;</button><div style="text-align:center"><b id="m-title"></b><div class="sub" id="m-sub"></div></div><button onclick="shiftMonth(1)">&#8250;</button></div>
+    <div class="cal" id="cal"></div>
+    <div id="cal-day"></div>
+  </div>
+
+  <h2>Par projet (mois)</h2>
+  <div class="card" id="by-proj"></div>
+</section>
+
+<!-- ============ HISTORIQUE ============ -->
+<section class="view" id="v-hist">
+  <div class="top"><div><h1>Historique</h1><div class="sub">Touchez un jour pour voir ou modifier ses heures</div></div></div>
+  <div class="card" style="padding:12px 8px">
+    <div class="row" style="margin:0 4px 10px">
+      <button class="btn" style="padding:8px 14px" onclick="shiftHist(-1)">&#8249;</button>
+      <div class="sp" style="text-align:center"><b id="ag-title"></b><div class="sub small" id="ag-sub"></div></div>
+      <button class="btn" style="padding:8px 14px" onclick="shiftHist(1)">&#8250;</button>
+    </div>
+    <div class="ag" id="hist"></div>
+  </div>
+  <div id="ag-day"></div>
+</section>
+
+<!-- ============ REGLAGES ============ -->
+<section class="view" id="v-set">
+  <div class="top"><div><h1>Réglages</h1><div class="sub">Contrat, objectifs, salaire, données</div></div></div>
+  <h2 style="margin-top:6px">Contrat</h2>
+  <div class="seg"><button id="ctr-int">Intérim</button><button id="ctr-cdi">CDI</button></div>
+  <div class="sub small" id="ctr-hint" style="margin:8px 6px 0"></div>
+  <h2>Objectifs</h2>
+  <div class="card">
+    <div class="g2">
+      <div><label>Objectif par jour (h)</label><input type="number" step="0.25" min="0" id="set-day"></div>
+      <div><label>Objectif semaine (h)</label><input type="number" step="0.5" min="0" id="set-week"></div>
+    </div>
+  </div>
+
+  <h2>Salaire</h2>
+  <div class="card">
+    <div class="netcard" style="margin:0 0 6px">
+      <div class="sub">Votre net de l'heure</div>
+      <div style="font-size:38px;font-weight:700;margin:2px 0;letter-spacing:-1px" id="pay-net"></div>
+      <div class="sub small" id="pay-detail"></div>
+    </div>
+    <div class="g2">
+      <div><label>Taux horaire brut</label><input type="number" step="0.001" min="0" id="set-rate"></div>
+      <div><label>Brut vers net (%)</label><input type="number" step="0.1" min="0" max="100" id="set-net"></div>
+      <div><label>1re majoration (x)</label><input type="number" step="0.05" min="1" id="set-m1"></div>
+      <div><label>dès (h / semaine) <button class="qm" onclick="otHelp()">?</button></label><input type="number" step="0.5" min="0" id="set-ot1"></div>
+      <div><label>2e majoration (x)</label><input type="number" step="0.05" min="1" id="set-m2"></div>
+      <div><label>dès (h / semaine) <button class="qm" onclick="otHelp()">?</button></label><input type="number" step="0.5" min="0" id="set-ot2"></div>
+    </div>
+    <div class="g2">
+      <div class="int-only"><label>IFM (%)</label><input type="number" step="0.5" min="0" id="set-ifm"></div>
+      <div class="int-only"><label>Congés payés (%)</label><input type="number" step="0.5" min="0" id="set-cp"></div>
+      <div><label>Réduction cotis. sup (%)</label><input type="number" step="0.01" min="0" id="set-supx"></div>
+      <div><label>Prime / jour travaillé (net)</label><input type="number" step="0.01" min="0" id="set-prime"></div>
+      <div><label>Devise</label><input id="set-cur" maxlength="4"></div>
+    </div>
+    <div class="sub small" style="margin-top:10px">Repris du bulletin de paie. Estimation avant impôt à la source, hors mutuelle.</div>
+  </div>
+
+  <h2>Projets / clients</h2>
+  <div class="card" id="proj-list"></div>
+  <button class="btn full" style="margin-top:10px" onclick="addProject()">+ Ajouter un projet</button>
+
+  <h2>Couleurs</h2>
+  <div class="card"><div class="themes" id="themes"></div></div>
+
+  <h2>Justifier mes heures</h2>
+  <div class="card">
+    <div class="seg" id="sh-seg"><button data-p="d">Jour</button><button data-p="w">Semaine</button><button data-p="m">Mois</button></div>
+    <div style="margin-top:10px"><label id="sh-lbl">Jour</label><input type="date" id="sh-date"></div>
+    <label class="row" style="margin-top:10px;gap:10px;align-items:center"><input type="checkbox" id="sh-pay" style="width:auto"> Ajouter le salaire net estimé</label>
+    <div class="g2" style="margin-top:12px">
+      <button class="btn pri" onclick="shareHours('pdf')">Relevé PDF</button>
+      <button class="btn" onclick="shareHours('txt')">En texte</button>
+    </div>
+    <div class="sub small" style="margin-top:10px">Le détail (arrivées, départs, pauses, total, heures sup) à envoyer par mail, WhatsApp, SMS… Le PDF est aussi gardé dans Téléchargements/Pointeuse.</div>
+  </div>
+
+  <div id="app-share">
+  <h2>Partager l'application</h2>
+  <div class="card">
+    <div class="g2"><button class="btn pri" id="qr-android" onclick="showQR('android')">QR code Android</button><button class="btn pri" id="qr-iphone" onclick="showQR('iphone')">QR code iPhone</button></div>
+    <div class="sub small" style="margin-top:10px">Une autre personne scanne le QR code avec l'appareil photo de son téléphone pour installer la Pointeuse.</div>
+  </div>
+  </div>
+
+  <h2>Données</h2>
+  <div class="card">
+    <div class="g2">
+      <div><label>Du</label><input type="date" id="ex-from"></div>
+      <div><label>Au</label><input type="date" id="ex-to"></div>
+    </div>
+    <button class="btn pri full" style="margin-top:12px" onclick="exportCSV()">Exporter en CSV (Excel)</button>
+    <div class="g2" style="margin-top:10px">
+      <button class="btn" onclick="backup()">Sauvegarder</button>
+      <button class="btn" onclick="document.getElementById('restore').click()">Restaurer</button>
+    </div>
+    <input type="file" id="restore" accept=".json,application/json" style="display:none" onchange="restore(this)">
+    <div class="sub small" style="margin-top:10px">Les fichiers vont dans Téléchargements/Pointeuse. Une copie automatique (pointeuse_auto.json) y est mise à jour à chaque saisie : elle permet de tout récupérer après une réinstallation.</div>
+  </div>
+  <div style="text-align:center;margin:24px 0 8px">
+    <div class="sub small">Pointeuse <span id="app-ver">1.6</span></div>
+    <button class="btn" style="margin-top:8px;padding:8px 14px;font-size:13px" id="upd-check" onclick="checkUpdate(true)">Rechercher une mise à jour</button>
+  </div>
+</section>
+</main>
+
+<nav class="tabs">
+  <button class="on" data-v="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Aujourd'hui</button>
+  <button data-v="stats" onclick="go('stats')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Stats</button>
+  <button data-v="hist" onclick="go('hist')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Historique</button>
+  <button data-v="set" onclick="go('set')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button>
+</nav>
+
+<div class="veil" id="veil" onclick="if(event.target===this)closeSheet()"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const KEY = "pointeuse.v1", MIN = 60e3, HOUR = 3600e3, DAY = 864e5;
+const N = window.Native || null;
+const COLORS = ["#7c5cff","#22d3ee","#34d399","#fbbf24","#f87171","#f472b6","#60a5fa","#a3e635"];
+const JOURS = ["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
+const $ = id => document.getElementById(id);
+const THEMES = {
+  violet:  {name: "Origine", a: "#7c5cff", b: "#22d3ee", l: "#c9bcff", g1: "110,70,255", g2: "14,116,144"},
+  ocean:   {name: "Océan",   a: "#3b82f6", b: "#06b6d4", l: "#bfdbfe", g1: "37,99,235",  g2: "8,145,178"},
+  emeraude:{name: "Émeraude",a: "#10b981", b: "#a3e635", l: "#bbf7d0", g1: "5,150,105",  g2: "77,124,15"},
+  rose:    {name: "Rose",    a: "#ec4899", b: "#a855f7", l: "#fbcfe8", g1: "219,39,119", g2: "126,34,206"},
+  soleil:  {name: "Soleil",  a: "#f97316", b: "#facc15", l: "#fed7aa", g1: "234,88,12",  g2: "161,98,7"},
+  rouge:   {name: "Rouge",   a: "#ef4444", b: "#fb7185", l: "#fecaca", g1: "220,38,38",  g2: "159,18,57"}
+};
+const rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(",");
+let CSS0 = null;
+/* Gauges: the arc goes from a light to a dark shade of its colour, in a smooth fade along the ring;
+   the full fade shows once the goal is reached. Drawn as small segments (SVG has no gradient along a path). */
+const hex2 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mixC = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const rgbS = c => `rgb(${c.join(",")})`;
+function ringBase(id) {
+  const t = THEMES[D.settings.theme] || THEMES.violet;
+  if (id === "r-day" || id === "pr-d") return hex2(t.b);
+  if (id === "pr-w" || id === "r-week") return mixC(hex2(t.a), [0, 0, 0], .35);
+  return hex2(t.a);
+}
+const ringAnim = {};
+function fadeArc(id, rad, v) {
+  const el = $(id), f = Math.min(Math.max(+v || 0, 0), 1), from = ringAnim[id] ? ringAnim[id].cur : 0;
+  el.style.opacity = 0;
+  if (ringAnim[id]) cancelAnimationFrame(ringAnim[id].raf);
+  const st = {cur: from}, t0 = performance.now();
+  ringAnim[id] = st;
+  const step = now => {
+    const k = Math.min((now - t0) / 800, 1), e = 1 - Math.pow(1 - k, 3);
+    st.cur = from + (f - from) * e;
+    drawFade(el, rad, st.cur);
+    if (k < 1) st.raf = requestAnimationFrame(step);
+  };
+  st.raf = requestAnimationFrame(step);
+}
+function drawFade(el, rad, f) {
+  const svg = el.ownerSVGElement, NS = "http://www.w3.org/2000/svg", cx = +el.getAttribute("cx"), cy = +el.getAttribute("cy");
+  const sw = parseFloat(getComputedStyle(el).strokeWidth) || 15;
+  let g = svg.querySelector(`g[data-for="${el.id}"]`);
+  if (!g) { g = document.createElementNS(NS, "g"); g.dataset.for = el.id; el.after(g); }
+  const base = ringBase(el.id), th = THEMES[D.settings.theme] || THEMES.violet, isDay = el.id === "r-day" || el.id === "pr-d";
+  // day rings: same blue-to-violet fade as the Stats bars; the others: light to dark shade of their colour
+  const isWeek = el.id === "r-week" || el.id === "pr-w";
+  // week rings: dark violet to light violet
+  const light = isDay ? hex2(th.b) : isWeek ? mixC(hex2(th.a), [0, 0, 0], .5) : mixC(base, [255, 255, 255], .55),
+        dark = isDay ? hex2(th.a) : isWeek ? mixC(hex2(th.a), [255, 255, 255], .5) : mixC(base, [0, 0, 0], .45);
+  const col = t => rgbS(mixC(light, dark, t));
+  const pt = a => [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
+  let html = "";
+  if (f > 0) {
+    const n = Math.max(1, Math.ceil(f * 120)), end = f * 2 * Math.PI;
+    for (let i = 0; i < n; i++) {
+      const a0 = end * i / n, a1 = Math.min(end * (i + 1) / n + .02, end), [x0, y0] = pt(a0), [x1, y1] = pt(a1);
+      html += `<path d="M${x0.toFixed(2)} ${y0.toFixed(2)}A${rad} ${rad} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}" stroke="${col(f * (i + .5) / n)}" stroke-width="${sw}" fill="none"/>`;
+    }
+    const [sx, sy] = pt(0), [ex, ey] = pt(end);
+    html += `<circle cx="${sx.toFixed(2)}" cy="${sy.toFixed(2)}" r="${sw / 2}" style="fill:${col(0)};stroke:none"/>`;
+    html += `<circle cx="${ex.toFixed(2)}" cy="${ey.toFixed(2)}" r="${sw / 2}" style="fill:${col(f)};stroke:none"/>`;
+  }
+  g.innerHTML = html;
+}
+function applyTheme(id) {
+  const t = THEMES[id] || THEMES.violet, el = $("css");
+  if (CSS0 === null) CSS0 = el.textContent;
+  el.textContent = CSS0.replaceAll("#7c5cff", t.a).replaceAll("#22d3ee", t.b).replaceAll("#c9bcff", t.l)
+    .replaceAll("124,92,255", rgbOf(t.a)).replaceAll("34,211,238", rgbOf(t.b))
+    .replaceAll("91,140,255", rgbOf(t.b)).replaceAll("110,70,255", t.g1).replaceAll("14,116,144", t.g2);
+}
+
+function defaults() {
+  return {
+    entries: [],
+    projects: [{id: "p1", name: "Général", color: COLORS[0], rate: 0}],
+    sel: "p1",
+    settings: {day: 7, week: 35, rate: 12.31, cur: "€",
+      ot1: 35, ot2: 43, m1: 1.25, m2: 1.5, net: 78.33, supx: 11.31, interim: true, ifm: 10, cp: 10, prime: 2, payV: 2}
+  };
+}
+let FRESH = false;  // no data found: new install or reinstall
+function load() {
+  let raw = localStorage.getItem(KEY);
+  if (!raw && N) { try { raw = N.loadData(); } catch (e) {} }
+  if (!raw && N && N.loadAutoBackup) { try { raw = N.loadAutoBackup(); } catch (e) {} }  // reinstall, Android 9 and older
+  FRESH = !raw;
+  try {
+    const d = Object.assign(defaults(), JSON.parse(raw || "{}"));
+    const old = d.settings || {};
+    d.settings = Object.assign(defaults().settings, old);
+    if (!old.payV) { if (!+d.settings.rate) d.settings.rate = 12.31; d.settings.payV = 1; }  // from 1.0 / 1.1
+    if (d.settings.payV < 2) {  // 2.1: rates checked against the October 2026 payslip
+      if (+d.settings.net === 79.7) d.settings.net = 78.33;
+      if (+d.settings.ot2 === 44) d.settings.ot2 = 43;
+      d.settings.payV = 2;
+    }
+    return d;
+  } catch (e) { return defaults(); }
+}
+let D = load();
+applyTheme(D.settings.theme);
+if (!FRESH && N) save();  // refreshes the copy in Downloads/Pointeuse right away
+function save() {
+  const s = JSON.stringify(D);
+  localStorage.setItem(KEY, s);
+  if (N) try { N.saveData(s); } catch (e) {}
+}
+
+/* ---------- helpers ---------- */
+const pad = n => String(n).padStart(2, "0");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function dur(ms, sign) {
+  const neg = ms < 0; ms = Math.abs(ms);
+  const m = Math.round(ms / MIN);
+  return (neg ? "-" : sign ? "+" : "") + Math.floor(m / 60) + "h" + pad(m % 60);
+}
+function clock(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 3600) + ":" + pad(Math.floor(s / 60) % 60) + ":" + pad(s % 60); }
+const hm = ts => { const d = new Date(ts); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const dkey = ts => { const d = new Date(ts); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+const fromKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).getTime(); };
+function weekStart(ts) { const d = new Date(ts); d.setHours(0, 0, 0, 0); const w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return d.getTime(); }
+function addDays(ts, n) { const d = new Date(ts); d.setDate(d.getDate() + n); return d.getTime(); }
+const fr = v => String(+(+v).toFixed(3)).replace(".", ",");
+function money(v) { return v.toLocaleString("fr-FR", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " " + D.settings.cur; }
+const longDate = ts => new Date(ts).toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const proj = id => D.projects.find(p => p.id === id) || {name: "Sans projet", color: "#8b93a7", rate: 0};
+const rateOf = e => +proj(e.project).rate || +D.settings.rate || 0;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2400); }
+function buzz(ms) { if (N) try { N.vibrate(ms || 30); } catch (e) {} else if (navigator.vibrate) navigator.vibrate(ms || 30); }
+
+/* ---------- time model ---------- */
+const running = () => D.entries.find(e => !e.end);
+const isPaused = e => e && e.pauses.length && !e.pauses[e.pauses.length - 1].e;
+const pauseMs = (e, now) => e.pauses.reduce((a, p) => a + ((p.e || now) - p.s), 0);
+const rawWork = (e, now = Date.now()) => Math.max(0, (e.end || now) - e.start - pauseMs(e, now));
+const entriesOn = k => D.entries.filter(e => dkey(e.start) === k).sort((a, b) => a.start - b.start);
+
+/* Day totals: the pause counted is exactly the one entered, nothing is deducted automatically. */
+function dayStats(k, now = Date.now()) {
+  const es = entriesOn(k);
+  let work = 0, pause = 0, brut = 0;
+  es.forEach(e => { const w = rawWork(e, now); work += w; pause += pauseMs(e, now); brut += w / HOUR * rateOf(e); });
+  // gaps between sessions count as breaks too
+  for (let i = 1; i < es.length; i++) if (es[i - 1].end) pause += Math.max(0, es[i].start - es[i - 1].end);
+  return {work, pause, brut, count: es.length, entries: es};
+}
+/* Pay: base brut, weekly overtime majorations (x m1 from ot1 h, x m2 from ot2 h),
+   interim IFM then paid leave on everything, then the brut to net ratio of the payslip. */
+const payFactor = () => { const s = D.settings; return s.interim ? (1 + s.ifm / 100) * (1 + s.cp / 100) : 1; };
+/* Overtime pay is relieved of part of the employee contributions ("Réduction heures supp. défiscalisées"):
+   supx % of the overtime brut, before IFM and CP. */
+const netRate = (mult = 1) => +D.settings.rate * mult * (payFactor() * D.settings.net / 100 + (mult > 1 ? (+D.settings.supx || 0) / 100 : 0));
+function overtime(ms) {
+  const s = D.settings, a = s.ot1 * HOUR, b = Math.max(s.ot2, s.ot1) * HOUR;
+  return {o1: Math.min(Math.max(ms - a, 0), b - a), o2: Math.max(ms - b, 0)};
+}
+function netFor(ms, brutBase) {
+  if (ms <= 0) return 0;
+  const s = D.settings, {o1, o2} = overtime(ms), avg = brutBase / (ms / HOUR);
+  const brut = brutBase + avg * ((s.m1 - 1) * o1 + (s.m2 - 1) * o2) / HOUR;
+  const supBrut = avg * (s.m1 * o1 + s.m2 * o2) / HOUR;
+  return brut * payFactor() * s.net / 100 + supBrut * (+s.supx || 0) / 100;
+}
+const payOn = () => +D.settings.rate > 0 || D.projects.some(p => +p.rate);
+function weekStats(ws, now = Date.now()) {
+  const days = [];
+  let total = 0, pause = 0, money = 0, worked = 0, brut = 0, prev = 0;
+  for (let i = 0; i < 7; i++) {
+    const st = dayStats(dkey(addDays(ws, i)), now);
+    total += st.work; brut += st.brut; pause += st.pause; if (st.work > 0) worked++;
+    // each day earns what it adds to the week, so hours past 35 h / 44 h are paid as overtime
+    const cum = netFor(total, brut);
+    st.net = cum - prev + (st.work > 0 ? +D.settings.prime : 0);
+    prev = cum; money += st.net; days.push(st);
+  }
+  const {o1, o2} = overtime(total);
+  return {days, total, pause, money, worked, ot25: o1, ot50: o2, over: o1 + o2};
+}
+
+/* ---------- manual entry ---------- */
+let formDate = null;
+function selectProject(id) { D.sel = id; save(); renderHome(); }
+// last real session (30 min or more), to pre-fill the form with the usual hours
+const lastEntry = () => D.entries.filter(e => e.end && e.end - e.start >= 30 * MIN).sort((a, b) => b.start - a.start)[0];
+function readForm() {
+  const d = $("f-d").value, s = $("f-s").value, e = $("f-e").value;
+  if (!d || !s || !e) return null;
+  const start = new Date(d + "T" + s).getTime();
+  let end = new Date(d + "T" + e).getTime();
+  if (end < start) end += DAY;  // night shift crossing midnight
+  const pause = Math.max(0, +$("f-p").value || 0) * MIN;
+  return {start, end, pause, work: end - start - pause};
+}
+const asEntry = (r, id) => ({id, start: r.start, end: r.end, project: D.sel, note: $("f-n").value.trim(),
+  pauses: r.pause ? [{s: r.start + 1, e: r.start + 1 + r.pause}] : []});
+function preview() {
+  const r = readForm(), el = $("f-prev");
+  // the line only shows mistakes now: the gauges already show the hours and the pay
+  el.style.display = r && r.work > 0 ? "none" : "";
+  if (!r) { el.innerHTML = `<i>&#9998;</i><div>Indiquez le début et la fin.</div>`; return; }
+  if (r.work <= 0) { el.innerHTML = `<i>&#9888;</i><div>${r.end === r.start ? "La fin doit être après le début." : "La pause dépasse la durée."}</div>`; return; }
+  let txt = `<b>${dur(r.work)}</b> travaillées`;
+  if (payOn()) {
+    // exact gain: the week with and without this session, so overtime is counted right
+    const ws = weekStart(r.start), before = weekStats(ws);
+    D.entries.push(asEntry(r, "tmp")); const after = weekStats(ws); D.entries.pop();
+    const sup = after.over - before.over;
+    txt += ` · <b>+${money(after.money - before.money)}</b> net` + (sup > 0 ? `<br><span class="small">dont ${dur(sup)} en heures sup</span>` : "");
+  }
+  el.innerHTML = `<i>&#128176;</i><div>${txt}</div>`;
+}
+function addFromForm() {
+  const r = readForm();
+  if (!r) return toast("Indiquez le début et la fin");
+  if (r.work <= 0) return toast(r.end === r.start ? "La fin doit être après le début" : "La pause dépasse la durée");
+  const clash = D.entries.find(e => e.end && r.start < e.end && r.end > e.start);
+  if (clash) return toast(`Chevauche ${hm(clash.start)} - ${hm(clash.end)} déjà saisi`);
+  const added = asEntry(r, uid());
+  D.entries.push(added);
+  save(); buzz(30);
+  undoToast("Enregistré : " + dur(r.work), () => { D.entries = D.entries.filter(x => x.id !== added.id); save(); render(); });
+  $("f-n").value = "";
+  renderHome();
+}
+function setFormDate(k) { formDate = k; renderHome(); }
+function nowInto(id) {
+  const now = Date.now();
+  $(id).value = hm(now);
+  if (formDate !== dkey(now)) { formDate = dkey(now); $("f-d").value = formDate; }
+  buzz(15); preview();
+}
+function tickClock() {
+  const d = new Date();
+  if ($("now-clock")) { $("now-clock").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes()); $("now-sec").textContent = pad(d.getSeconds()) + " s"; }
+  if (d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0 && view === "home") renderHome();  // new day
+}
+
+/* ---------- views ---------- */
+let view = "home", wkOff = 0, moOff = 0;
+/* Swipe left / right anywhere on the page to change tab, like the bottom buttons.
+   Ignored near the screen edges (Android back gesture), and in rows that scroll sideways. */
+(() => {
+  let x0 = null, y0 = 0, t0 = 0;
+  document.addEventListener("touchstart", e => {
+    x0 = null;
+    if (sheetOpen || e.touches.length !== 1) return;
+    const t = e.touches[0], el = e.target;
+    if (t.clientX < 28 || t.clientX > innerWidth - 28) return;
+    if (el.closest("textarea,.chips,.tabs")) return;
+    x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
+  }, {passive: true});
+  document.addEventListener("touchend", e => {
+    if (x0 === null) return;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - t0 > 700) return;
+    const i = VIEWS.indexOf(view) + (dx < 0 ? 1 : -1);
+    if (i >= 0 && i < VIEWS.length) go(VIEWS[i], dx < 0 ? 1 : -1);
+  }, {passive: true});
+})();
+const VIEWS = ["home", "stats", "hist", "set"];
+function go(v, dir) {
+  view = v;
+  document.querySelectorAll(".view").forEach(s => { s.classList.remove("from-r", "from-l");
+    s.classList.toggle("on", s.id === "v-" + v); if (dir && s.id === "v-" + v) s.classList.add(dir > 0 ? "from-r" : "from-l"); });
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  window.scrollTo(0, 0);
+  render();
+}
+function render() {
+  if (view === "home") renderHome();
+  if (view === "stats") renderStats();
+  if (view === "hist") renderHist();
+  if (view === "set") renderSettings();
+}
+
+function renderRestoreHint() {
+  const el = $("restore-hint"); if (!el) return;
+  if (!FRESH || D.entries.length) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="insight"><i>&#128190;</i><div class="sp"><b>Vous aviez déjà des heures ?</b>
+    <div class="small" style="margin-top:2px">La Pointeuse en garde une copie automatique. Touchez Restaurer, puis choisissez
+    le fichier <b>pointeuse_auto</b> le plus récent dans Téléchargements/Pointeuse.</div>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn pri" onclick="document.getElementById('restore').click()">Restaurer</button>
+    <button class="btn" onclick="FRESH=false;renderRestoreHint()">Non merci</button></div></div></div>`;
+}
+
+function renderHome() {
+  renderRestoreHint();
+  const now = Date.now(), h = new Date().getHours(), today = dkey(now), yest = dkey(addDays(now, -1));
+  $("hello").textContent = h < 5 ? "Bonne nuit" : h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir";
+  $("today-date").textContent = cap(longDate(now));
+  if (!formDate) formDate = today;
+  $("f-d").value = formDate;
+  $("f-quick").innerHTML = [[yest, "Hier"], [today, "Aujourd'hui"]].map(([k, t]) =>
+    `<button class="chip ${k === formDate ? "on" : ""}" style="padding:6px 12px" onclick="setFormDate('${k}')">${t}</button>`).join("");
+  if (!$("f-s").value) {  // pre-filled with the last hours entered
+    const le = lastEntry();
+    $("f-s").value = le ? hm(le.start) : "08:00";
+    $("f-e").value = le ? hm(le.end) : "16:00";
+    $("f-p").value = le ? Math.round(pauseMs(le, le.end) / MIN) : 30;
+  }
+  $("f-d").onchange = () => setFormDate($("f-d").value || today);
+  ["f-s", "f-e", "f-p"].forEach(i => $(i).oninput = preview);
+  $("proj-chips").innerHTML = D.projects.map(p =>
+    `<button class="chip ${p.id === D.sel ? "on" : ""}" style="--c:${p.color}" onclick="selectProject('${p.id}')"><span class="dot"></span>${esc(p.name)}</button>`).join("");
+  preview();
+
+  const t = fromKey(formDate), st = dayStats(formDate, now), ws = weekStats(weekStart(t), now);
+  $("day-title").textContent = formDate === today ? "Heures d'aujourd'hui" : "Heures du " + longDate(t);
+  $("today-list").innerHTML = st.entries.length ? st.entries.map(itemHTML).join("")
+    : `<div class="empty">Rien de saisi pour ce jour.</div>`;
+  $("s-week").textContent = dur(ws.total);
+  { const tw = dayStats(today, now).work, goal = D.settings.day * HOUR;
+    // month: hours worked so far vs. goal = weekdays of the month x daily goal
+    const d0 = new Date(now), y = d0.getFullYear(), m = d0.getMonth(), nd = new Date(y, m + 1, 0).getDate();
+    let mw = 0, wdays = 0;
+    for (let d = 1; d <= nd; d++) { const k = y + "-" + pad(m + 1) + "-" + pad(d), wd = new Date(y, m, d).getDay();
+      if (wd !== 0 && wd !== 6) wdays++; if (d <= d0.getDate()) mw += dayStats(k, now).work; }
+    const mgoal = wdays * goal;
+    const arc = (id, rad, v) => fadeArc(id, rad, v);
+    arc("r-day", 74, goal ? tw / goal : 0); arc("r-mon", 114, mgoal ? mw / mgoal : 0);
+    $("d-work").textContent = dur(tw);
+    $("d-goal").innerHTML = goal ? (tw >= goal ? "Objectif atteint &#127881;" : `sur ${dur(goal)}`) : "";
+    $("d-leg").innerHTML = goal ? (tw >= goal ? dur(tw) + " &#10003;" : dur(tw) + ` <span class="sub">/ ${dur(goal)}</span>`) : dur(tw);
+    $("m-leg-t").textContent = cap(d0.toLocaleDateString("fr-FR", {month: "long"}));
+    $("m-leg").innerHTML = dur(mw) + (mgoal ? ` <span class="sub">/ ${dur(mgoal)}</span>` : "");
+    // salary rings: net earned today / this week / this month vs. what the goals would pay
+    $("pay-rings").style.display = payOn() ? "" : "none";
+    if (payOn()) {
+      const cw0 = weekStats(weekStart(now), now), prime = +D.settings.prime || 0;
+      const dNet = cw0.days[(d0.getDay() + 6) % 7].net;
+      let mNet = 0; const seen = {};
+      for (let d = 1; d <= d0.getDate(); d++) { const t = new Date(y, m, d).getTime(), w0 = weekStart(t);
+        seen[w0] = seen[w0] || weekStats(w0, now); mNet += seen[w0].days[(new Date(t).getDay() + 6) % 7].net; }
+      const dGoal = netRate() * D.settings.day + prime, wGoal = netRate() * D.settings.week + prime * 5, mGoal = dGoal * wdays;
+      const money0 = v => Math.round(v).toLocaleString("fr-FR") + " " + D.settings.cur;
+      const mName = cap(d0.toLocaleDateString("fr-FR", {month: "long"}));
+      [["d", dNet, dGoal, 74], ["w", cw0.money, wGoal, 94], ["m", mNet, mGoal, 114]].forEach(([i, v, g, rad]) => {
+        arc("pr-" + i, rad, g ? v / g : 0);
+        $("pk-" + i).innerHTML = money0(v) + (g ? ` <span class="sub">/ ${money0(g)}</span>` : "");
+      });
+      $("pc-t").textContent = mName; $("pk-mt").textContent = mName; $("pc-v").textContent = money0(mNet);
+    }
+    const cw = weekStats(weekStart(now), now);
+    const wgoal = D.settings.week * HOUR;
+    arc("r-week", 94, wgoal ? cw.total / wgoal : 0);
+    $("d-week").innerHTML = dur(cw.total) + (wgoal ? ` <span class="sub">/ ${dur(wgoal)}</span>` : ""); }
+  $("s-ot").textContent = dur(ws.over);
+  $("s-money").textContent = payOn() ? money(ws.days[(new Date(t).getDay() + 6) % 7].net) : "-";
+
+  const ins = [], left = D.settings.week * HOUR - ws.total;
+  if (left <= 0) ins.push(["&#127881;", `Objectif de la semaine atteint ! <b>${dur(-left, true)}</b> au-delà de ${fr(D.settings.week)} h.`]);
+  $("insights").innerHTML = ins.map(([i, x]) => `<div class="insight"><i>${i}</i><div>${x}</div></div>`).join("");
+}
+function itemHTML(e) {
+  const p = proj(e.project), now = Date.now(), pm = pauseMs(e, now);
+  return `<div class="it" onclick="openEdit('${e.id}')" style="--c:${p.color}"><div class="bar"></div>
+    <div class="sp"><div class="t">${hm(e.start)} &rarr; ${e.end ? hm(e.end) : '<span style="color:var(--ok)">en cours</span>'}</div>
+    <div class="sub small">${esc(p.name)}${pm >= MIN ? " · pause " + dur(pm) : ""}${e.note ? " · " + esc(e.note) : ""}</div></div>
+    <div class="d">${dur(rawWork(e, now))}</div>
+    <button class="del" title="Supprimer" onclick="event.stopPropagation(); delEntry('${e.id}')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>`;
+}
+
+function shiftWeek(n) { wkOff += n; renderStats(); }
+function shiftMonth(n) { moOff += n; calSel = null; renderStats(); }
+function renderStats() {
+  const now = Date.now(), ws = addDays(weekStart(now), 7 * wkOff), W = weekStats(ws, now);
+  $("wk-title").textContent = wkOff === 0 ? "Cette semaine" : wkOff === -1 ? "Semaine dernière" : "Semaine du " + new Date(ws).toLocaleDateString("fr-FR", {day: "numeric", month: "short"});
+  $("wk-sub").textContent = new Date(ws).toLocaleDateString("fr-FR", {day: "numeric", month: "short"}) + " au " + new Date(addDays(ws, 6)).toLocaleDateString("fr-FR", {day: "numeric", month: "short"});
+  const dayT = D.settings.day * HOUR, max = Math.max(dayT * 1.25, ...W.days.map(d => d.work));
+  const todayK = dkey(now);
+  $("chart").innerHTML = `<div class="target" style="bottom:${dayT / max * 128 + 34}px"><span>${dur(dayT)}</span></div>` +
+    W.days.map((d, i) => { const k = dkey(addDays(ws, i));
+      return `<div class="col"><div class="v">${d.work ? dur(d.work) : ""}</div><div class="b ${d.work > dayT ? "ot" : ""} ${k === todayK ? "today" : ""}" style="height:${d.work / max * 128}px"></div><div class="lb">${JOURS[(i + 1) % 7]}</div></div>`; }).join("");
+  $("w-total").textContent = dur(W.total);
+  $("w-ot25").textContent = dur(W.ot25);
+  $("w-ot25-l").textContent = "Sup x" + fr(D.settings.m1); $("w-ot50-l").textContent = "Sup x" + fr(D.settings.m2);
+  $("w-ot50").textContent = dur(W.ot50);
+  $("w-avg").textContent = W.worked ? dur(W.total / W.worked) : "-";
+  $("w-pause").textContent = dur(W.pause);
+  $("w-money").textContent = payOn() ? money(W.money) : "-";
+
+  // month heatmap
+  const base = new Date(); base.setDate(1); base.setHours(0, 0, 0, 0); base.setMonth(base.getMonth() + moOff);
+  const y = base.getFullYear(), m = base.getMonth(), nd = new Date(y, m + 1, 0).getDate(), lead = (base.getDay() + 6) % 7;
+  $("m-title").textContent = cap(base.toLocaleDateString("fr-FR", {month: "long", year: "numeric"}));
+  let cells = ["L","M","M","J","V","S","D"].map(x => `<div class="h">${x}</div>`).join("") + "<div></div>".repeat(lead);
+  let mTotal = 0, mDays = 0, mMoney = 0; const byP = {}, wk = {};
+  for (let d = 1; d <= nd; d++) {
+    const k = y + "-" + pad(m + 1) + "-" + pad(d), st = dayStats(k, now);
+    const t = fromKey(k), w0 = weekStart(t);
+    wk[w0] = wk[w0] || weekStats(w0, now);
+    mTotal += st.work; mMoney += wk[w0].days[Math.round((t - w0) / DAY) % 7].net; if (st.work) mDays++;
+    st.entries.forEach(e => byP[e.project] = (byP[e.project] || 0) + rawWork(e, now));
+    const a = Math.min(st.work / dayT, 1.3);
+    const bg = st.work ? (a > 1.1 ? `rgba(251,191,36,${.35 + (a - 1)})` : `rgba(124,92,255,${.15 + a * .7})`) : "";
+    cells += `<div class="c ${k === todayK ? "now" : ""} ${k === calSel ? "sel" : ""}" style="${bg ? "background:" + bg : ""}" onclick="dayInfo('${k}')">${d}</div>`;
+  }
+  $("cal").innerHTML = cells;
+  renderCalDay();
+  $("m-sub").textContent = dur(mTotal) + " sur " + mDays + " jour" + (mDays > 1 ? "s" : "") +
+    (payOn() ? " · " + money(mMoney) + " net" : "");
+  const tot = Object.values(byP).reduce((a, b) => a + b, 0);
+  $("by-proj").innerHTML = tot ? Object.entries(byP).sort((a, b) => b[1] - a[1]).map(([id, ms]) => { const p = proj(id);
+    return `<div class="prow" style="--c:${p.color}"><span class="dot"></span><div style="width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</div><div class="pbar"><div style="width:${ms / tot * 100}%"></div></div><b style="width:56px;text-align:right">${dur(ms)}</b></div>`; }).join("")
+    : `<div class="empty">Pas encore de données ce mois-ci.</div>`;
+}
+let calSel = null;
+function dayInfo(k) { calSel = calSel === k ? null : k; renderStats(); }
+function renderCalDay() {
+  const el = $("cal-day");
+  if (!calSel) { el.innerHTML = ""; return; }
+  const st = dayStats(calSel);
+  el.innerHTML = `<div class="calday"><div class="dayhdr" style="margin:8px 2px 2px"><span>${cap(longDate(fromKey(calSel)))}</span><b>${st.work ? dur(st.work) : "Repos"}</b></div>` +
+    (st.entries.length ? `<div class="list">${st.entries.map(itemHTML).join("")}</div>` : `<div class="sub small" style="padding:4px 2px 6px">Aucune heure ce jour-là.</div>`) + `</div>`;
+}
+function shareWeek() {
+  const now = Date.now(), ws = addDays(weekStart(now), 7 * wkOff), W = weekStats(ws, now);
+  let t = `Récap semaine du ${new Date(ws).toLocaleDateString("fr-FR")}\n\n`;
+  W.days.forEach((d, i) => { if (d.work) t += `${cap(new Date(addDays(ws, i)).toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "short"}))} : ${dur(d.work)} (${d.entries.map(e => hm(e.start) + "-" + (e.end ? hm(e.end) : "...")).join(", ")})\n`; });
+  t += `\nTotal : ${dur(W.total)}`;
+  if (W.over) t += `\nHeures sup : ${dur(W.ot25)} à x${fr(D.settings.m1)}` + (W.ot50 ? `, ${dur(W.ot50)} à x${fr(D.settings.m2)}` : "");
+  if (payOn()) t += `\nNet estimé : ${money(W.money)}`;
+  if (N) N.share("Récap heures", t);
+  else if (navigator.share) navigator.share({text: t});
+  else { navigator.clipboard && navigator.clipboard.writeText(t); toast("Copié"); }
+}
+
+/* History: month agenda, each day shows its hours, arrival / departure and the notes written with them */
+let hMo = 0, hSel = null;
+const shortDur = ms => { const m = Math.round(ms / MIN); return m < 60 ? m + " min" : Math.floor(m / 60) + "h" + (m % 60 ? pad(m % 60) : ""); };
+function shiftHist(n) { hMo += n; hSel = null; renderHist(); }
+function pickHistDay(k) { hSel = hSel === k ? null : k; renderHist(); }
+function renderHist() {
+  const now = Date.now(), dayT = D.settings.day * HOUR, today = new Date(), todayK = dkey(now);
+  const base = new Date(today.getFullYear(), today.getMonth() + hMo, 1), y = base.getFullYear(), m = base.getMonth();
+  const m0 = base.getTime(), m1 = new Date(y, m + 1, 1).getTime();
+  $("ag-title").textContent = cap(base.toLocaleDateString("fr-FR", {month: "long", year: "numeric"}));
+  let html = ["L", "M", "M", "J", "V", "S", "D"].map(x => `<div class="h">${x}</div>`).join(""), mTot = 0, mDays = 0, mNet = 0;
+  for (let ws = weekStart(m0); ws < m1; ws = addDays(ws, 7)) {
+    const W = weekStats(ws, now);
+    let wTot = 0;
+    W.days.forEach((st, i) => {
+      const t = addDays(ws, i), k = dkey(t);
+      if (t < m0 || t >= m1) { html += `<div class="c out"></div>`; return; }
+      wTot += st.work; mTot += st.work; mNet += st.net; if (st.work) mDays++;
+      const es = st.entries, notes = es.map(e => e.note).filter(Boolean).join(" · ");
+      const cls = [k === todayK ? "now" : "", k === hSel ? "sel" : "", st.work ? (st.work > dayT ? "ot" : "on") : ""].join(" ");
+      html += `<div class="c ${cls}" onclick="pickHistDay('${k}')"><span class="n">${new Date(t).getDate()}</span>` +
+        (es.length ? `<b>${dur(st.work)}</b><span class="tm">${hm(es[0].start).replace(/^0/, "")}-${es[es.length - 1].end ? hm(es[es.length - 1].end).replace(/^0/, "") : "…"}</span>` : "") +
+        (st.pause >= MIN ? `<span class="tm pz">pause ${shortDur(st.pause)}</span>` : "") +
+        (notes ? `<span class="nt">${esc(notes)}</span>` : "") + `</div>`;
+    });
+    if (wTot) html += `<div class="wt"><span>Semaine du ${new Date(ws).getDate()}</span><span>${W.over ? `<span style="color:var(--warn)">+${dur(W.over)} sup</span> · ` : ""}<b>${dur(W.total)}</b></span></div>`;
+  }
+  $("hist").innerHTML = html;
+  $("ag-sub").innerHTML = mTot ? `${dur(mTot)} sur ${mDays} jour${mDays > 1 ? "s" : ""}` +
+    (payOn() ? `<br><b style="color:#a3e635;font-size:16px">${money(mNet)}</b> net` : "") : "Aucune heure ce mois-ci";
+  const el = $("ag-day");
+  if (!hSel) { el.innerHTML = ""; return; }
+  const st = dayStats(hSel);
+  el.innerHTML = `<div class="calday" style="margin-top:12px"><div class="dayhdr" style="margin:8px 2px 2px"><span>${cap(longDate(fromKey(hSel)))}</span><b>${st.work ? dur(st.work) : "Repos"}</b></div>` +
+    (st.entries.length ? `<div class="list">${st.entries.map(itemHTML).join("")}</div>` : `<div class="sub small" style="padding:4px 2px 6px">Aucune heure ce jour-là.</div>`) + `</div>`;
+}
+
+/* ---------- edit sheet ---------- */
+let sheetOpen = false;
+function openSheet(html) { $("sheet").innerHTML = `<div class="grab"></div>` + html; $("veil").classList.add("open"); sheetOpen = true; }
+function closeSheet() { $("veil").classList.remove("open"); sheetOpen = false; }
+window.onBack = () => { if (sheetOpen) { closeSheet(); return true; } if (view !== "home") { go("home"); return true; } return false; };
+
+function openEdit(id) {
+  const e = D.entries.find(x => x.id === id);
+  const now = Date.now();
+  const s = e ? e.start : now - D.settings.day * HOUR;
+  const en = e ? e.end : now;
+  const pm = e ? Math.round(pauseMs(e, now) / MIN) : 0;
+  openSheet(`
+    <h1 style="font-size:19px">${e ? "Modifier la session" : "Ajouter une session"}</h1>
+    <label>Date</label><input type="date" id="ed-d" value="${dkey(s)}">
+    <div class="g2"><div><label>Début</label><input type="time" id="ed-s" value="${hm(s)}"></div>
+    <div><label>Fin ${e && !e.end ? "(vide = en cours)" : ""}</label><input type="time" id="ed-e" value="${en ? hm(en) : ""}"></div></div>
+    <div class="g2"><div><label>Pause (min)</label><input type="number" min="0" step="5" id="ed-p" value="${pm}"></div>
+    <div><label>Projet</label><select id="ed-pr">${D.projects.map(p => `<option value="${p.id}" ${(e ? e.project : D.sel) === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div></div>
+    <label>Note</label><input id="ed-n" placeholder="Tâche, lieu, remarque..." value="${esc(e ? e.note : "")}">
+    <div class="sub small" id="ed-sum" style="margin-top:10px"></div>
+    <div class="g2" style="margin-top:16px">
+      ${e ? `<button class="btn bad" onclick="delEntry('${e.id}')">Supprimer</button>` : `<button class="btn" onclick="closeSheet()">Annuler</button>`}
+      <button class="btn pri" onclick="saveEdit(${e ? `'${e.id}'` : "null"})">Enregistrer</button>
+    </div>`);
+  const upd = () => { const r = readEdit(); $("ed-sum").textContent = r && r.end ? "Durée travaillée : " + dur(r.end - r.start - r.pause) : ""; };
+  ["ed-d", "ed-s", "ed-e", "ed-p"].forEach(i => $(i).oninput = upd); upd();
+}
+function readEdit() {
+  const d = $("ed-d").value, s = $("ed-s").value, e = $("ed-e").value;
+  if (!d || !s) return null;
+  const start = new Date(d + "T" + s).getTime();
+  let end = e ? new Date(d + "T" + e).getTime() : null;
+  if (end !== null && end <= start) end += DAY;  // night shift crossing midnight
+  return {start, end, pause: Math.max(0, +$("ed-p").value || 0) * MIN};
+}
+function saveEdit(id) {
+  const r = readEdit();
+  if (!r) return toast("Date et heure de début requises");
+  if (r.end && r.pause >= r.end - r.start) return toast("La pause dépasse la durée");
+  if (r.end && r.end > Date.now() + MIN) return toast("La fin est dans le futur");
+  let e = D.entries.find(x => x.id === id);
+  if (!e) {
+    if (!r.end) return toast("Indiquez l'heure de fin");
+    e = {id: uid(), pauses: []}; D.entries.push(e);
+  } else if (!r.end && running() && running().id !== e.id) return toast("Une autre session est déjà en cours");
+  const oldPause = pauseMs(e, Date.now());
+  e.start = r.start; e.end = r.end; e.project = $("ed-pr").value; e.note = $("ed-n").value.trim();
+  if (Math.round(oldPause / MIN) !== r.pause / MIN || (e.pauses.some(p => !p.e) && r.end)) {
+    // replace the pauses by one block of the edited length
+    e.pauses = r.pause ? [{s: e.start + 1, e: e.start + 1 + r.pause}] : [];
+  }
+  save(); closeSheet(); buzz(20); toast("Enregistré"); render();
+}
+function delEntry(id) {
+  const i = D.entries.findIndex(x => x.id === id); if (i < 0) return;
+  const [gone] = D.entries.splice(i, 1);
+  save(); closeSheet(); render();
+  undoToast("Session supprimée", () => { D.entries.push(gone); save(); render(); });
+}
+function undoToast(msg, undo) {
+  const t = $("toast"); t.innerHTML = esc(msg) + ` &nbsp;<b style="color:var(--acc2);pointer-events:auto" id="undo">ANNULER</b>`;
+  t.style.pointerEvents = "auto"; t.classList.add("show"); clearTimeout(t._h);
+  $("undo").onclick = () => { undo(); t.classList.remove("show"); t.style.pointerEvents = "none"; };
+  t._h = setTimeout(() => { t.classList.remove("show"); t.style.pointerEvents = "none"; }, 5000);
+}
+
+/* ---------- settings ---------- */
+function otHelp() {
+  const s = D.settings, ex = Math.max(+s.ot2 + 2, +s.ot1 + 5);
+  const a = Math.max(0, Math.min(ex, s.ot2) - s.ot1), b = Math.max(0, ex - s.ot2);
+  openSheet(`<h2 style="margin-top:0">Heures sup : « dès (h / semaine) »</h2>
+  <div class="sub" style="line-height:1.5">C'est le nombre d'heures <b>dans la semaine</b> (du lundi au dimanche) à partir duquel les heures sont payées plus cher.<br><br>
+  • Jusqu'à <b>${fr(s.ot1)} h</b> : taux normal.<br>
+  • De <b>${fr(s.ot1)} h à ${fr(s.ot2)} h</b> : chaque heure est payée <b>x${fr(s.m1)}</b> (1re majoration).<br>
+  • Au-delà de <b>${fr(s.ot2)} h</b> : chaque heure est payée <b>x${fr(s.m2)}</b> (2e majoration).<br><br>
+  <b>Exemple</b> pour ${fr(ex)} h dans la semaine : ${fr(s.ot1)} h normales${a ? ", " + fr(a) + " h à x" + fr(s.m1) : ""}${b ? ", " + fr(b) + " h à x" + fr(s.m2) : ""}.<br><br>
+  Mettez les chiffres de votre contrat ou de votre bulletin de paie (souvent 35 h et 43 h).</div>
+  <button class="btn full" style="margin-top:16px" onclick="closeSheet()">Compris</button>`);
+}
+function renderThemes() {
+  $("themes").innerHTML = Object.entries(THEMES).map(([id, t]) =>
+    `<button class="${(D.settings.theme || "violet") === id ? "on" : ""}" onclick="setTheme('${id}')"><i style="background:linear-gradient(135deg,${t.a},${t.b})"></i>${t.name}</button>`).join("");
+}
+function setTheme(id) { D.settings.theme = id; save(); applyTheme(id); renderThemes(); }
+function renderSettings() {
+  renderThemes();
+  const s = D.settings;
+  const bind = (id, key, num) => { const el = $(id); el.value = s[key];
+    el.onchange = () => { s[key] = num ? Math.max(0, +el.value || 0) : el.value.trim() || "€"; save(); renderSettings(); }; };
+  bind("set-day", "day", 1); bind("set-week", "week", 1); bind("set-rate", "rate", 1); bind("set-cur", "cur", 0);
+  bind("set-net", "net", 1); bind("set-m1", "m1", 1); bind("set-m2", "m2", 1); bind("set-ot1", "ot1", 1); bind("set-ot2", "ot2", 1);
+  bind("set-ifm", "ifm", 1); bind("set-cp", "cp", 1); bind("set-prime", "prime", 1); bind("set-supx", "supx", 1);
+  const setCtr = v => { s.interim = v; save(); renderSettings(); };
+  $("ctr-int").classList.toggle("on", !!s.interim); $("ctr-cdi").classList.toggle("on", !s.interim);
+  $("ctr-int").onclick = () => setCtr(true); $("ctr-cdi").onclick = () => setCtr(false);
+  $("ctr-hint").textContent = s.interim ? "IFM puis CP sur toutes les heures, sup comprises" : "Pas d'IFM ni d'indemnité de CP en CDI";
+  document.querySelectorAll(".int-only").forEach(e => e.style.display = s.interim ? "" : "none");
+  $("pay-net").textContent = money(netRate());
+  $("pay-detail").innerHTML = `Brut ${money(+s.rate)}` + (s.interim ? ` + IFM ${fr(s.ifm)} % + CP ${fr(s.cp)} % = ${money(s.rate * payFactor())}` : "") +
+    `, puis ${fr(s.net)} % en net` + (+s.supx ? `, sup + ${fr(s.supx)} % du brut sup` : "") + `<br>Sup x${fr(s.m1)} dès ${fr(s.ot1)} h : <b>${money(netRate(s.m1))}</b> · x${fr(s.m2)} dès ${fr(s.ot2)} h : <b>${money(netRate(s.m2))}</b>` +
+    (+s.prime ? `<br>+ ${money(+s.prime)} de prime par jour travaillé` : "");
+  $("proj-list").innerHTML = D.projects.map((p, i) => `
+    <div class="row" style="padding:8px 0;${i ? "border-top:1px solid var(--line)" : ""}">
+      <button class="dot" style="--c:${p.color};width:26px;height:26px" onclick="cycleColor('${p.id}')"></button>
+      <input value="${esc(p.name)}" onchange="editProject('${p.id}','name',this.value)" style="flex:1">
+      <input type="number" step="0.01" min="0" placeholder="brut/h" value="${+p.rate || ""}" onchange="editProject('${p.id}','rate',this.value)" style="width:78px">
+      ${D.projects.length > 1 ? `<button class="mut" style="font-size:20px;padding:0 4px" onclick="delProject('${p.id}')">&times;</button>` : ""}
+    </div>`).join("") + `<div class="sub small" style="margin-top:6px">Taux vide = taux horaire brut général. Touchez la pastille pour changer la couleur.</div>`;
+  const now = new Date();
+  if (!$("ex-from").value) $("ex-from").value = dkey(new Date(now.getFullYear(), now.getMonth(), 1));
+  if (!$("ex-to").value) $("ex-to").value = dkey(now);
+  if (!$("sh-date").value) $("sh-date").value = dkey(now);
+  renderShareSeg();
+}
+/* ---------- hours statement to send to someone (day / week / month) ---------- */
+let shP = "w";
+function renderShareSeg() {
+  document.querySelectorAll("#sh-seg button").forEach(b => {
+    b.classList.toggle("on", b.dataset.p === shP);
+    b.onclick = () => { shP = b.dataset.p; renderShareSeg(); };
+  });
+  $("sh-lbl").textContent = {d: "Jour", w: "Une date dans la semaine", m: "Une date dans le mois"}[shP];
+}
+function shareDayLines(k, st) {
+  const many = D.projects.length > 1;
+  let t = `${cap(new Date(fromKey(k)).toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"}))} : ${dur(st.work)}`;
+  if (st.pause >= MIN) t += ` (pauses ${dur(st.pause)})`;
+  t += "\n";
+  st.entries.forEach(e => {
+    const p = Math.round(pauseMs(e, e.end || Date.now()) / MIN);
+    t += `   ${hm(e.start)}-${e.end ? hm(e.end) : "en cours"}` + (p ? `, pause ${p} min` : "") +
+      (many ? ` · ${proj(e.project).name}` : "") + (e.note ? ` · ${e.note}` : "") + "\n";
+  });
+  return t;
+}
+function shareHours(kind) {
+  const v = $("sh-date").value; if (!v) return toast("Choisissez une date");
+  const now = Date.now(), ts = fromKey(v), pay = $("sh-pay").checked && payOn(), s = D.settings;
+  const otTxt = W => `${dur(W.ot25)} à x${fr(s.m1)}` + (W.ot50 ? `, ${dur(W.ot50)} à x${fr(s.m2)}` : "");
+  let t = "", any = false;
+  if (shP === "d") {
+    const st = dayStats(v, now); any = st.work > 0;
+    t = `Relevé d'heures du ${new Date(ts).toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long", year: "numeric"})}\n\n` + shareDayLines(v, st);
+    if (pay) t += `\nNet estimé : ${money(netFor(st.work, st.brut) + (st.work > 0 ? +s.prime : 0))}`;
+  } else if (shP === "w") {
+    const ws = weekStart(ts), W = weekStats(ws, now); any = W.total > 0;
+    t = `Relevé d'heures, semaine du ${new Date(ws).toLocaleDateString("fr-FR")} au ${new Date(addDays(ws, 6)).toLocaleDateString("fr-FR")}\n\n`;
+    W.days.forEach((d, i) => { if (d.work) t += shareDayLines(dkey(addDays(ws, i)), d); });
+    t += `\nTotal : ${dur(W.total)} sur ${W.worked} jour${W.worked > 1 ? "s" : ""}`;
+    if (W.over) t += `\nHeures sup : ${otTxt(W)}`;
+    if (pay) t += `\nNet estimé : ${money(W.money)}`;
+  } else {
+    const d0 = new Date(ts), m0 = new Date(d0.getFullYear(), d0.getMonth(), 1).getTime(), m1 = new Date(d0.getFullYear(), d0.getMonth() + 1, 1).getTime();
+    t = `Relevé d'heures de ${new Date(m0).toLocaleDateString("fr-FR", {month: "long", year: "numeric"})}\n`;
+    let total = 0, days = 0, net = 0, o25 = 0, o50 = 0;
+    for (let ws = weekStart(m0); ws < m1; ws = addDays(ws, 7)) {
+      const W = weekStats(ws, now); let wt = "", wTot = 0;
+      W.days.forEach((d, i) => {
+        const dt = addDays(ws, i); if (dt < m0 || dt >= m1 || !d.work) return;
+        wt += shareDayLines(dkey(dt), d); wTot += d.work; days++; net += d.net;
+      });
+      if (!wTot) continue;
+      total += wTot; o25 += W.ot25; o50 += W.ot50;
+      t += `\nSemaine du ${new Date(ws).toLocaleDateString("fr-FR", {day: "numeric", month: "short"})} : ${dur(wTot)}` + (W.over ? ` (dont sup ${otTxt(W)})` : "") + "\n" + wt;
+    }
+    any = total > 0;
+    t += `\nTotal du mois : ${dur(total)} sur ${days} jour${days > 1 ? "s" : ""}`;
+    if (o25 + o50) t += `\nHeures sup : ${otTxt({ot25: o25, ot50: o50})}`;
+    if (pay) t += `\nNet estimé : ${money(net)}`;
+  }
+  if (!any) return toast("Aucune heure sur cette période");
+  t += `\n\nRelevé fait avec Pointeuse le ${new Date().toLocaleDateString("fr-FR")}`;
+  if (kind === "pdf" && N && N.sharePdf) {
+    const where = N.sharePdf(`releve_heures_${{d: "jour", w: "semaine", m: "mois"}[shP]}_${v}.pdf`, "Relevé d'heures", t);
+    return toast(where ? "PDF enregistré dans " + where : "Impossible de créer le PDF");
+  }
+  if (N) N.share("Relevé d'heures", t);
+  else if (navigator.share) navigator.share({text: t});
+  else { navigator.clipboard && navigator.clipboard.writeText(t); toast("Copié"); }
+}
+function addProject() {
+  const id = uid();
+  D.projects.push({id, name: "Projet " + (D.projects.length + 1), color: COLORS[D.projects.length % COLORS.length], rate: 0});
+  save(); renderSettings();
+}
+function editProject(id, k, v) { const p = D.projects.find(x => x.id === id); if (!p) return; p[k] = k === "rate" ? Math.max(0, +v || 0) : (v.trim() || p.name); save(); }
+function cycleColor(id) { const p = D.projects.find(x => x.id === id); p.color = COLORS[(COLORS.indexOf(p.color) + 1) % COLORS.length]; save(); renderSettings(); }
+function delProject(id) {
+  if (D.entries.some(e => e.project === id) && !confirm("Des sessions utilisent ce projet. Le supprimer quand même ?")) return;
+  D.projects = D.projects.filter(p => p.id !== id);
+  if (D.sel === id) D.sel = D.projects[0].id;
+  save(); renderSettings();
+}
+
+/* ---------- export / backup ---------- */
+function saveFile(name, content, mime) {
+  if (N) { const where = N.saveFile(name, content, mime); toast(where ? "Enregistré : " + where : "Échec de l'enregistrement"); return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([content], {type: mime})); a.download = name; a.click();
+}
+function exportCSV() {
+  const from = fromKey($("ex-from").value), to = addDays(fromKey($("ex-to").value), 1);
+  if (!(from < to)) return toast("Période invalide");
+  const num = x => x.toFixed(2).replace(".", ",");
+  const rows = [["Date", "Jour", "Début", "Fin", "Pause (min)", "Durée (h)", "Durée", "Projet", "Taux brut", "Net (hors sup)", "Note"]];
+  D.entries.filter(e => e.start >= from && e.start < to && e.end).sort((a, b) => a.start - b.start).forEach(e => {
+    const w = rawWork(e), r = rateOf(e);
+    rows.push([dkey(e.start), JOURS[new Date(e.start).getDay()], hm(e.start), hm(e.end), Math.round(pauseMs(e, e.end) / MIN),
+      num(w / HOUR), dur(w), proj(e.project).name, r ? num(r) : "", r ? num(w / HOUR * r * payFactor() * D.settings.net / 100) : "", e.note || ""]);
+  });
+  if (rows.length === 1) return toast("Aucune session sur cette période");
+  const csv = "﻿" + rows.map(r => r.map(c => { c = String(c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(";")).join("\r\n");
+  saveFile(`heures_${$("ex-from").value}_${$("ex-to").value}.csv`, csv, "text/csv");
+}
+function backup() { saveFile(`pointeuse_sauvegarde_${dkey(Date.now())}.json`, JSON.stringify(D, null, 1), "application/json"); }
+function restore(input) {
+  const f = input.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const d = JSON.parse(rd.result);
+      if (!Array.isArray(d.entries) || !Array.isArray(d.projects)) throw 0;
+      if (D.entries.length && !confirm(`Remplacer les données actuelles par cette sauvegarde (${d.entries.length} sessions) ?`)) return;
+      D = Object.assign(defaults(), d); D.settings = Object.assign(defaults().settings, d.settings);
+      FRESH = false; save(); toast("Sauvegarde restaurée"); go("home");
+    } catch (e) { toast("Fichier de sauvegarde invalide"); }
+    input.value = "";
+  };
+  rd.readAsText(f);
+}
+
+/* ---------- updates published from the PC ---------- */
+const PLAY = !!(N && N.fromPlay && N.fromPlay());  // Play Store build: Play handles updates
+let UPD = null, updManual = false, updLast = 0, updBusy = false;
+function checkUpdate(manual) {
+  if (PLAY) return;
+  if (!N || !N.checkUpdate) { if (manual) toast("Mises à jour disponibles seulement sur le téléphone"); return; }
+  updManual = !!manual; updLast = Date.now();
+  if (manual) toast("Recherche...");
+  N.checkUpdate();
+}
+window.onUpdateInfo = info => {
+  UPD = info;
+  if (updManual) {
+    if (info.error) toast("Serveur injoignable : " + info.error);
+    else if (!info.available) toast("Pointeuse est à jour (" + info.current + ")");
+    else go("home");
+  }
+  updManual = false;
+  renderUpd();
+};
+function renderUpd() {
+  const el = $("upd"); if (!el) return;
+  if (!UPD || !UPD.available) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="insight" style="border-color:rgba(52,211,153,.45);background:linear-gradient(135deg,rgba(52,211,153,.14),rgba(34,211,238,.06))">
+    <i>&#11015;</i><div class="sp"><b>Mise à jour ${esc(UPD.name)} disponible</b>${UPD.notes ? `<div class="small" style="margin-top:2px">${esc(UPD.notes)}</div>` : ""}
+    <div class="small mut" id="upd-msg">Vous avez la ${esc(UPD.current)}.</div>
+    <div class="pbar upd" id="upd-bar" style="display:none"><div style="width:0%;--c:var(--ok)"></div></div></div>
+    <button class="btn pri" style="padding:10px 16px;align-self:center" id="upd-btn" onclick="installUpd()">Installer</button></div>`;
+}
+function installUpd() {
+  if (!UPD || updBusy) return;
+  updBusy = true;
+  $("upd-btn").textContent = "...";
+  $("upd-bar").style.display = "block";
+  N.installUpdate(UPD.url);
+}
+window.updateProgress = (pct, msg) => {
+  if (!$("upd-bar")) return;
+  if (pct >= 0) $("upd-bar").firstElementChild.style.width = pct + "%";
+  $("upd-msg").textContent = msg || ("Téléchargement " + pct + " %");
+  if (pct < 0) { updBusy = false; $("upd-btn").textContent = "Réessayer"; }
+};
+if (PLAY) $("upd-check").style.display = "none";
+const DL_URL = N && N.downloadUrl ? N.downloadUrl() : "";
+const IOS_URL = N && N.iphoneUrl ? N.iphoneUrl() : "";  // web version for iPhone (web/build_web.py)
+if (!DL_URL) $("qr-android").style.display = "none";
+if (!IOS_URL) $("qr-iphone").style.display = "none";
+if (DL_URL ? !IOS_URL : IOS_URL) $("qr-android").parentNode.style.gridTemplateColumns = "1fr";
+if (!DL_URL && !IOS_URL) $("app-share").style.display = "none";
+function showQR(kind) {
+  const ios = kind === "iphone", url = ios ? IOS_URL : DL_URL;
+  openSheet(`<div style="text-align:center;padding:4px 6px 10px"><h3 style="margin-bottom:4px">Installer la Pointeuse ${ios ? "sur iPhone" : "sur Android"}</h3>
+    <div class="sub small">Scannez avec l'appareil photo ${ios ? "de l'iPhone" : "du téléphone"}</div>
+    <img src="${ios ? "qr-iphone.png" : "qr.png"}" alt="QR code" style="width:230px;max-width:80%;margin:16px auto 10px;display:block;border-radius:16px;background:#fff;padding:8px">
+    <div class="sub small" style="margin-bottom:14px">${ios ? "Ouvrir le lien dans Safari, puis Partager &rarr; <b>Sur l'écran d'accueil</b>. Ensuite, toujours ouvrir la Pointeuse par cette icône."
+      : "Toujours la dernière version. Si Android le demande, autorisez l'installation depuis le navigateur."}</div>
+    <div class="g2"><button class="btn pri" onclick="N.share('Pointeuse', 'Installer la Pointeuse${ios ? " sur iPhone (ouvrir dans Safari)" : ""} : ' + '${url}')">Envoyer le lien</button><button class="btn" onclick="closeSheet()">Fermer</button></div></div>`);
+}
+if (N && N.appVersion) try { $("app-ver").textContent = N.appVersion(); } catch (e) {}
+$("home-ver").textContent = "V " + $("app-ver").textContent;
+
+const CHEERS = ["Bonne journée, vous allez assurer !", "Chaque heure compte, bravo pour votre travail.", "Un pas après l'autre, et la semaine sera vite bouclée.",
+  "Vous faites du bon boulot, continuez comme ça !", "Pensez à faire une vraie pause, vous la méritez.", "Courage, le week-end approche !",
+  "Aujourd'hui est une belle journée pour bien faire.", "Fier de vous : vos heures sont bien notées.", "Prenez soin de vous, le travail suivra.",
+  "Encore une journée de gagnée !", "Votre régularité paie, au sens propre !", "Un sourire, et c'est parti !",
+  "Vous êtes plus fort que la fatigue.", "Belle énergie aujourd'hui, profitez-en !", "Petit à petit, l'oiseau fait son nid.",
+  "N'oubliez pas de boire de l'eau !", "Bravo, vous tenez le rythme !", "Ce que vous faites compte vraiment.",
+  "Une journée à la fois, c'est la bonne méthode.", "Vous avez déjà fait le plus dur : vous êtes là !"];
+let cheerLast = -1;
+function newCheer() { let i; do { i = Math.floor(Math.random() * CHEERS.length); } while (i === cheerLast && CHEERS.length > 1);
+  cheerLast = i; let t = CHEERS[i]; const d = new Date().getDay();
+  if (t.includes("week-end") && (d === 0 || d === 6)) t = "Bon week-end, reposez-vous bien !";
+  $("cheer").textContent = t; }
+newCheer();
+window.onNativeResume = () => { newCheer(); render(); renderUpd(); if (Date.now() - updLast > MIN) checkUpdate(false); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+setInterval(tickClock, 1000); tickClock();
+if (N) try { N.cancelNotify(); } catch (e) {}
+if (N && N.openedForUpdate) try { if (N.openedForUpdate()) go("home"); } catch (e) {}
+checkUpdate(false);  // clears the chrono notification of 1.0 - 1.2
+render();
+if (!$("boot-err").textContent) $("boot").remove();
+</script>
+</body>
+</html>
