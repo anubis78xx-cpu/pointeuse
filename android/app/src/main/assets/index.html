@@ -240,6 +240,7 @@ window.addEventListener("unhandledrejection", function (ev) { bootErr(String(ev.
   <div class="card">
     <div class="row"><b class="sp" style="font-size:17px">Saisir mes heures</b><div class="row" id="f-quick" style="gap:6px"></div></div>
     <label>Date</label><input type="date" id="f-d">
+    <div id="f-ferie"></div>
     <div class="g2">
       <div><label class="row">Début<span class="sp"></span><button class="nowbtn" onclick="nowInto('f-s')">maintenant</button></label><input type="time" id="f-s"></div>
       <div><label class="row">Fin<span class="sp"></span><button class="nowbtn" onclick="nowInto('f-e')">maintenant</button></label><input type="time" id="f-e"></div>
@@ -248,6 +249,7 @@ window.addEventListener("unhandledrejection", function (ev) { bootErr(String(ev.
     </div>
     <label>Projet</label><div class="chips" id="proj-chips"></div>
     <button class="btn pri bigbtn" style="margin-top:14px" onclick="addFromForm()">Enregistrer</button>
+    <button class="btn full" id="f-week" style="margin-top:10px" onclick="askFillWeek()">Remplir la semaine avec ces heures</button>
     <div class="insight" id="f-prev" style="margin:12px 0 0"></div>
   </div>
   <div class="card dring" id="pay-rings" style="margin-top:12px">
@@ -402,8 +404,12 @@ window.addEventListener("unhandledrejection", function (ev) { bootErr(String(ev.
     <input type="file" id="restore" accept=".json,application/json" style="display:none" onchange="restore(this)">
     <div class="sub small" style="margin-top:10px">Les fichiers vont dans Téléchargements/Pointeuse. Une copie automatique (pointeuse_auto.json) y est mise à jour à chaque saisie : elle permet de tout récupérer après une réinstallation.</div>
   </div>
+  <div id="cloud-box" style="display:none">
+  <h2>Sauvegarde serveur</h2>
+  <div class="card" id="cloud"></div>
+  </div>
   <div style="text-align:center;margin:24px 0 8px">
-    <div class="sub small">Pointeuse <span id="app-ver">1.6</span></div>
+    <div class="sub small" onclick="cloudTap()">Pointeuse <span id="app-ver">1.6</span></div>
     <button class="btn" style="margin-top:8px;padding:8px 14px;font-size:13px" id="upd-check" onclick="checkUpdate(true)">Rechercher une mise à jour</button>
   </div>
 </section>
@@ -499,6 +505,7 @@ function applyTheme(id) {
 function defaults() {
   return {
     entries: [],
+    ferieOk: [],  // holidays entered as normal hours that she confirmed as really worked
     projects: [{id: "p1", name: "Général", color: COLORS[0], rate: 0}],
     sel: "p1",
     settings: {day: 7, week: 35, rate: 12.31, cur: "€",
@@ -531,6 +538,7 @@ function save() {
   const s = JSON.stringify(D);
   localStorage.setItem(KEY, s);
   if (N) try { N.saveData(s); } catch (e) {}
+  if (cloudReady) cloudSoon();  // save() already runs at startup, before the cloud block below exists
 }
 
 /* ---------- helpers ---------- */
@@ -546,6 +554,39 @@ function clock(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 3600
 const hm = ts => { const d = new Date(ts); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
 const dkey = ts => { const d = new Date(ts); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
 const fromKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).getTime(); };
+/* French public holidays (Code du travail L3133-1), Easter computed (Meeus), cached per year.
+   var + function declarations: readable from code that runs while the page loads. */
+var FERIES = {};
+function feries(y) {
+  if (FERIES[y]) return FERIES[y];
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+    g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+    l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+  const easter = new Date(y, Math.floor(n / 31) - 1, n % 31 + 1).getTime(), r = {};
+  [["01-01", "Jour de l'an"], ["05-01", "Fête du Travail"], ["05-08", "Victoire 1945"], ["07-14", "Fête nationale"],
+   ["08-15", "Assomption"], ["11-01", "Toussaint"], ["11-11", "Armistice"], ["12-25", "Noël"]].forEach(([md, t]) => r[y + "-" + md] = t);
+  [[1, "Lundi de Pâques"], [39, "Ascension"], [50, "Lundi de Pentecôte"]].forEach(([j, t]) => r[dkey(addDays(easter, j))] = t);
+  return (FERIES[y] = r);
+}
+function ferieName(k) { return feries(+k.slice(0, 4))[k] || ""; }
+const isMay1 = k => k.slice(5) === "05-01";
+/* A paid holiday not worked is paid only if she worked the last working day before it and the first
+   one after it (rule given by the user, usual in temp work: weekends and other holidays are skipped).
+   "ok" = both worked, "attente" = the day after is not passed yet, "non" = one of them not worked. */
+function ferieNeighbour(k, dir) {
+  let t = fromKey(k);
+  for (let i = 0; i < 10; i++) { t = addDays(t, dir); const d = new Date(t).getDay(), kk = dkey(t);
+    if (d !== 0 && d !== 6 && !ferieName(kk)) return kk; }
+  return null;
+}
+function ferieStatus(k) {
+  const worked = kk => D.entries.some(e => e.kind !== "ferie" && e.end && dkey(e.start) === kk && rawWork(e) > 0);
+  const before = ferieNeighbour(k, -1), after = ferieNeighbour(k, 1);
+  if (!worked(before)) return {st: "non", why: "pas d'heures le " + longDate(fromKey(before))};
+  if (worked(after)) return {st: "ok"};
+  return after > dkey(Date.now()) ? {st: "attente", why: "payé si vous travaillez le " + longDate(fromKey(after))}
+    : {st: "non", why: "pas d'heures le " + longDate(fromKey(after))};
+}
 function weekStart(ts) { const d = new Date(ts); d.setHours(0, 0, 0, 0); const w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return d.getTime(); }
 function addDays(ts, n) { const d = new Date(ts); d.setDate(d.getDate() + n); return d.getTime(); }
 const fr = v => String(+(+v).toFixed(3)).replace(".", ",");
@@ -567,11 +608,16 @@ const entriesOn = k => D.entries.filter(e => dkey(e.start) === k).sort((a, b) =>
 /* Day totals: the pause counted is exactly the one entered, nothing is deducted automatically. */
 function dayStats(k, now = Date.now()) {
   const es = entriesOn(k);
-  let work = 0, pause = 0, brut = 0;
-  es.forEach(e => { const w = rawWork(e, now); work += w; pause += pauseMs(e, now); brut += w / HOUR * rateOf(e); });
+  // fer: paid holiday not worked (kind "ferie"), paid at the base rate but outside overtime;
+  // bonus: the extra 100 % brut of hours worked on 1 May (L3133-6)
+  let work = 0, pause = 0, brut = 0, fer = 0, bonus = 0;
+  const ferieNo = es.some(e => e.kind === "ferie") && ferieStatus(k).st === "non";  // condition not met: not paid
+  es.forEach(e => { if (ferieNo && e.kind === "ferie") return;
+    const w = rawWork(e, now), b = w / HOUR * rateOf(e); work += w; pause += pauseMs(e, now); brut += b;
+    if (e.kind === "ferie") fer += w; else if (isMay1(k)) bonus += b; });
   // gaps between sessions count as breaks too
   for (let i = 1; i < es.length; i++) if (es[i - 1].end) pause += Math.max(0, es[i].start - es[i - 1].end);
-  return {work, pause, brut, count: es.length, entries: es};
+  return {work, pause, brut, fer, bonus, ferieNo, count: es.length, entries: es};
 }
 /* Pay: base brut, weekly overtime majorations (x m1 from ot1 h, x m2 from ot2 h),
    interim IFM then paid leave on everything, then the brut to net ratio of the payslip. */
@@ -583,9 +629,11 @@ function overtime(ms) {
   const s = D.settings, a = s.ot1 * HOUR, b = Math.max(s.ot2, s.ot1) * HOUR;
   return {o1: Math.min(Math.max(ms - a, 0), b - a), o2: Math.max(ms - b, 0)};
 }
-function netFor(ms, brutBase) {
+/* otMs: the hours that count for overtime (paid holidays not worked are left out, they do not count
+   as work time); by default all of ms. */
+function netFor(ms, brutBase, otMs = ms) {
   if (ms <= 0) return 0;
-  const s = D.settings, {o1, o2} = overtime(ms), avg = brutBase / (ms / HOUR);
+  const s = D.settings, {o1, o2} = overtime(otMs), avg = brutBase / (ms / HOUR);
   const brut = brutBase + avg * ((s.m1 - 1) * o1 + (s.m2 - 1) * o2) / HOUR;
   const supBrut = avg * (s.m1 * o1 + s.m2 * o2) / HOUR;
   return brut * payFactor() * s.net / 100 + supBrut * (+s.supx || 0) / 100;
@@ -593,21 +641,25 @@ function netFor(ms, brutBase) {
 const payOn = () => +D.settings.rate > 0 || D.projects.some(p => +p.rate);
 function weekStats(ws, now = Date.now()) {
   const days = [];
-  let total = 0, pause = 0, money = 0, worked = 0, brut = 0, prev = 0;
+  let total = 0, pause = 0, money = 0, worked = 0, brut = 0, prev = 0, fer = 0, bonus = 0;
   for (let i = 0; i < 7; i++) {
-    const st = dayStats(dkey(addDays(ws, i)), now);
-    total += st.work; brut += st.brut; pause += st.pause; if (st.work > 0) worked++;
+    const st = dayStats(dkey(addDays(ws, i)), now), real = st.work - st.fer > 0;
+    total += st.work; fer += st.fer; bonus += st.bonus; brut += st.brut; pause += st.pause; if (real) worked++;
     // each day earns what it adds to the week, so hours past 35 h / 44 h are paid as overtime
-    const cum = netFor(total, brut);
-    st.net = cum - prev + (st.work > 0 ? +D.settings.prime : 0);
+    const cum = netFor(total, brut, total - fer) + bonus * payFactor() * D.settings.net / 100;
+    st.net = cum - prev + (real ? +D.settings.prime : 0);  // the daily bonus is for days really worked
     prev = cum; money += st.net; days.push(st);
   }
-  const {o1, o2} = overtime(total);
-  return {days, total, pause, money, worked, ot25: o1, ot50: o2, over: o1 + o2};
+  const {o1, o2} = overtime(total - fer);
+  return {days, total, fer, pause, money, worked, ot25: o1, ot50: o2, over: o1 + o2};
 }
 
 /* ---------- manual entry ---------- */
-let formDate = null;
+/* Day shown on the home tab. Android keeps the page alive in the background for days, so a date
+   picked earlier (Monday entered in advance, or yesterday) must not stay: back to today when the day
+   changes or when the app comes back after a while (formReset). */
+let formDate = null, formDay = null, hiddenAt = 0;
+function formReset() { formDate = null; $("f-s").value = ""; }
 function selectProject(id) { D.sel = id; save(); renderHome(); }
 // last real session (30 min or more), to pre-fill the form with the usual hours
 const lastEntry = () => D.entries.filter(e => e.end && e.end - e.start >= 30 * MIN).sort((a, b) => b.start - a.start)[0];
@@ -650,6 +702,48 @@ function addFromForm() {
   undoToast("Enregistré : " + dur(r.work), () => { D.entries = D.entries.filter(x => x.id !== added.id); save(); render(); });
   $("f-n").value = "";
   renderHome();
+}
+/* Fill the week: the hours of the form (start, end, pause) copied onto every empty weekday
+   (Monday to Friday) of the week of the chosen date, up to today. Days that already have hours
+   are never touched. One confirmation, and the toast can undo everything at once. */
+function fillWeekDays() {
+  const r = readForm(); if (!r || r.work <= 0) return null;
+  const ws = weekStart(fromKey($("f-d").value)), today = dkey(Date.now()), days = [];
+  for (let i = 0; i < 5; i++) {
+    const k = dkey(addDays(ws, i));
+    if (k > today || entriesOn(k).length) continue;
+    if (ferieName(k)) { days.push({k, ferie: true}); continue; }  // a holiday becomes "férié payé"
+    // same clock times on that day (computed from the date, so a change of summer time is right)
+    const s = new Date(k + "T" + $("f-s").value).getTime(), len = r.end - r.start;
+    if (D.entries.some(e => e.end && s < e.end && s + len > e.start)) continue;
+    days.push({k, start: s, end: s + len});
+  }
+  return {r, days};
+}
+function askFillWeek() {
+  const f = fillWeekDays();
+  if (!f) return toast("Indiquez d'abord le début, la fin et la pause");
+  if (!f.days.length) return toast("Tous les jours de la semaine sont déjà remplis");
+  const p = Math.round(f.r.pause / MIN);
+  openSheet(`<h1 style="font-size:19px">Remplir la semaine</h1>
+    <div class="sub" style="margin-top:6px;line-height:1.5"><b>${$("f-s").value} → ${$("f-e").value}</b>${p ? `, pause ${p} min` : ""}
+    (${dur(f.r.work)}) sur ${f.days.length} jour${f.days.length > 1 ? "s" : ""} sans heures :</div>
+    <div class="list" style="margin-top:8px">${f.days.map(d => `<div class="it"><div class="sp">${cap(longDate(fromKey(d.k)))}${d.ferie ? `<div class="sub small">${esc(ferieName(d.k))} : férié payé (non travaillé)</div>` : ""}</div><b>${dur(d.ferie ? ferieDays() * HOUR : f.r.work)}</b></div>`).join("")}</div>
+    <div class="sub small" style="margin-top:8px">Les jours déjà saisis ne changent pas. Un jour différent (départ plus tôt, férié…) se corrige ensuite en le touchant.</div>
+    <div class="g2" style="margin-top:16px"><button class="btn" onclick="closeSheet()">Annuler</button>
+    <button class="btn pri" onclick="fillWeek()">Remplir</button></div>`);
+}
+function fillWeek() {
+  const f = fillWeekDays(); closeSheet();
+  if (!f || !f.days.length) return;
+  const note = $("f-n").value.trim(), ids = [];
+  f.days.forEach(d => { const id = uid() + ids.length; ids.push(id);
+    if (d.ferie) return D.entries.push(Object.assign(ferieEntry(d.k), {id}));
+    D.entries.push({id, start: d.start, end: d.end, project: D.sel, note,
+      pauses: f.r.pause ? [{s: d.start + 1, e: d.start + 1 + f.r.pause}] : []}); });
+  save(); buzz(30);
+  undoToast(`${ids.length} jour${ids.length > 1 ? "s" : ""} rempli${ids.length > 1 ? "s" : ""}`, () => { D.entries = D.entries.filter(x => !ids.includes(x.id)); save(); render(); });
+  render();
 }
 function setFormDate(k) { formDate = k; renderHome(); }
 function nowInto(id) {
@@ -718,7 +812,9 @@ function renderHome() {
   const now = Date.now(), h = new Date().getHours(), today = dkey(now), yest = dkey(addDays(now, -1));
   $("hello").textContent = h < 5 ? "Bonne nuit" : h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir";
   $("today-date").textContent = cap(longDate(now));
+  if (formDay !== today) formDate = null;  // the day changed while the app stayed open
   if (!formDate) formDate = today;
+  formDay = today;
   $("f-d").value = formDate;
   $("f-quick").innerHTML = [[yest, "Hier"], [today, "Aujourd'hui"]].map(([k, t]) =>
     `<button class="chip ${k === formDate ? "on" : ""}" style="padding:6px 12px" onclick="setFormDate('${k}')">${t}</button>`).join("");
@@ -733,6 +829,7 @@ function renderHome() {
   $("proj-chips").innerHTML = D.projects.map(p =>
     `<button class="chip ${p.id === D.sel ? "on" : ""}" style="--c:${p.color}" onclick="selectProject('${p.id}')"><span class="dot"></span>${esc(p.name)}</button>`).join("");
   preview();
+  renderFerieForm();
 
   const t = fromKey(formDate), st = dayStats(formDate, now), ws = weekStats(weekStart(t), now);
   $("day-title").textContent = formDate === today ? "Heures d'aujourd'hui" : "Heures du " + longDate(t);
@@ -777,15 +874,65 @@ function renderHome() {
   $("s-ot").textContent = dur(ws.over);
   $("s-money").textContent = payOn() ? money(ws.days[(new Date(t).getDay() + 6) % 7].net) : "-";
 
-  const ins = [], left = D.settings.week * HOUR - ws.total;
+  const ins = ferieQuestion(), left = D.settings.week * HOUR - ws.total;
   if (left <= 0) ins.push(["&#127881;", `Objectif de la semaine atteint ! <b>${dur(-left, true)}</b> au-delà de ${fr(D.settings.week)} h.`]);
   $("insights").innerHTML = ins.map(([i, x]) => `<div class="insight"><i>${i}</i><div>${x}</div></div>`).join("");
 }
+/* ---------- public holidays ---------- */
+const ferieDays = () => +D.settings.day || 7;
+function ferieEntry(k, note) {
+  const s = new Date(k + "T09:00").getTime();
+  return {id: uid(), start: s, end: s + ferieDays() * HOUR, project: D.sel, note: note || "", kind: "ferie", pauses: []};
+}
+function ferieLabel(k) {
+  const f = ferieStatus(k);
+  return f.st === "ok" ? "Férié payé" : f.st === "attente" ? "Férié, " + f.why : "Férié non payé : " + f.why;
+}
+// notice in the entry form when the chosen day is a holiday
+function renderFerieForm() {
+  const k = formDate, n = ferieName(k), el = $("f-ferie"); if (!el) return;
+  if (!n) { el.innerHTML = ""; return; }
+  const has = entriesOn(k).length;
+  el.innerHTML = `<div class="insight" style="margin:10px 0 0"><i>&#127881;</i><div class="sp"><b>Jour férié : ${esc(n)}</b>
+    <div class="small" style="margin-top:2px">${isMay1(k) ? "Travaillé, le 1er mai est payé double." : "Travaillé : notez vos heures comme d'habitude."}
+    Non travaillé : payé ${dur(ferieDays() * HOUR)} si vous travaillez la veille et le lendemain, sans compter dans les heures sup.</div>
+    ${has ? "" : `<button class="btn pri" style="margin-top:8px;padding:8px 14px" onclick="addFerie('${k}')">Férié payé (non travaillé)</button>`}</div></div>`;
+}
+function addFerie(k) {
+  if (entriesOn(k).length) return toast("Ce jour a déjà des heures");
+  const e = ferieEntry(k); D.entries.push(e); save(); buzz(30);
+  undoToast(ferieLabel(k), () => { D.entries = D.entries.filter(x => x.id !== e.id); save(); render(); });
+  render();
+}
+// holidays already entered as ordinary hours (before 2.5): ask once, worked or paid holiday?
+function ferieQuestion() {
+  const today = dkey(Date.now());
+  const k = D.entries.filter(e => e.end && e.kind !== "ferie").map(e => dkey(e.start)).sort()
+    .find(kk => kk <= today && ferieName(kk) && !(D.ferieOk || []).includes(kk));
+  if (!k) return [];
+  return [["&#127881;", `<b>${cap(longDate(fromKey(k)))}</b> est un jour férié (${esc(ferieName(k))}) : ${dur(dayStats(k).work)} notées.
+    Vous avez travaillé ce jour-là, ou c'est le férié payé ?
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn" style="padding:8px 12px" onclick="ferieAnswer('${k}',false)">Travaillé</button>
+    <button class="btn pri" style="padding:8px 12px" onclick="ferieAnswer('${k}',true)">Férié payé</button></div>`]];
+}
+function ferieAnswer(k, paid) {
+  // the paid hours stay exactly those she entered (9:30-17:30 with 1 h pause = 7 h, not 8 h)
+  if (paid) entriesOn(k).forEach(e => { e.end = e.start + rawWork(e); e.kind = "ferie"; e.pauses = []; });
+  else (D.ferieOk = D.ferieOk || []).push(k);
+  save(); buzz(20); toast(paid ? ferieLabel(k) : "Noté : travaillé"); render();
+}
+
 function itemHTML(e) {
   const p = proj(e.project), now = Date.now(), pm = pauseMs(e, now);
+  if (e.kind === "ferie") { const k = dkey(e.start), f = ferieStatus(k);
+    return `<div class="it" onclick="openEdit('${e.id}')" style="--c:${p.color}"><div class="bar"></div>
+    <div class="sp"><div class="t">${esc(ferieName(k) || "Férié")}</div>
+    <div class="sub small" style="${f.st === "non" ? "color:var(--bad)" : ""}">${esc(ferieLabel(k))}${e.note ? " · " + esc(e.note) : ""}</div></div>
+    <div class="d">${f.st === "non" ? "0h00" : dur(rawWork(e, now))}</div>
+    <button class="del" title="Supprimer" onclick="event.stopPropagation(); delEntry('${e.id}')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>`; }
   return `<div class="it" onclick="openEdit('${e.id}')" style="--c:${p.color}"><div class="bar"></div>
     <div class="sp"><div class="t">${hm(e.start)} &rarr; ${e.end ? hm(e.end) : '<span style="color:var(--ok)">en cours</span>'}</div>
-    <div class="sub small">${esc(p.name)}${pm >= MIN ? " · pause " + dur(pm) : ""}${e.note ? " · " + esc(e.note) : ""}</div></div>
+    <div class="sub small">${esc(p.name)}${isMay1(dkey(e.start)) && e.end ? " · payé double" : ""}${pm >= MIN ? " · pause " + dur(pm) : ""}${e.note ? " · " + esc(e.note) : ""}</div></div>
     <div class="d">${dur(rawWork(e, now))}</div>
     <button class="del" title="Supprimer" onclick="event.stopPropagation(); delEntry('${e.id}')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>`;
 }
@@ -805,7 +952,7 @@ function renderStats() {
   $("w-ot25").textContent = dur(W.ot25);
   $("w-ot25-l").textContent = "Sup x" + fr(D.settings.m1); $("w-ot50-l").textContent = "Sup x" + fr(D.settings.m2);
   $("w-ot50").textContent = dur(W.ot50);
-  $("w-avg").textContent = W.worked ? dur(W.total / W.worked) : "-";
+  $("w-avg").textContent = W.worked ? dur((W.total - W.fer) / W.worked) : "-";
   $("w-pause").textContent = dur(W.pause);
   $("w-money").textContent = payOn() ? money(W.money) : "-";
 
@@ -846,7 +993,8 @@ function renderCalDay() {
 function shareWeek() {
   const now = Date.now(), ws = addDays(weekStart(now), 7 * wkOff), W = weekStats(ws, now);
   let t = `Récap semaine du ${new Date(ws).toLocaleDateString("fr-FR")}\n\n`;
-  W.days.forEach((d, i) => { if (d.work) t += `${cap(new Date(addDays(ws, i)).toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "short"}))} : ${dur(d.work)} (${d.entries.map(e => hm(e.start) + "-" + (e.end ? hm(e.end) : "...")).join(", ")})\n`; });
+  W.days.forEach((d, i) => { if (d.work) t += `${cap(new Date(addDays(ws, i)).toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "short"}))} : ${dur(d.work)} (${d.entries.map(e => e.kind === "ferie" ? ferieLabel(dkey(e.start)).toLowerCase() : hm(e.start) + "-" + (e.end ? hm(e.end) : "...")).join(", ")})\n`; });
+  if (W.fer) t += `Dont férié payé : ${dur(W.fer)} (hors heures sup)\n`;
   t += `\nTotal : ${dur(W.total)}`;
   if (W.over) t += `\nHeures sup : ${dur(W.ot25)} à x${fr(D.settings.m1)}` + (W.ot50 ? `, ${dur(W.ot50)} à x${fr(D.settings.m2)}` : "");
   if (payOn()) t += `\nNet estimé : ${money(W.money)}`;
@@ -873,10 +1021,13 @@ function renderHist() {
       const t = addDays(ws, i), k = dkey(t);
       if (t < m0 || t >= m1) { html += `<div class="c out"></div>`; return; }
       wTot += st.work; mTot += st.work; mNet += st.net; if (st.work) mDays++;
-      const es = st.entries, notes = es.map(e => e.note).filter(Boolean).join(" · ");
+      const es = st.entries, notes = es.map(e => e.note).filter(Boolean).join(" · "), fn = ferieName(k);
+      const real = es.filter(e => e.kind !== "ferie");
       const cls = [k === todayK ? "now" : "", k === hSel ? "sel" : "", st.work ? (st.work > dayT ? "ot" : "on") : ""].join(" ");
       html += `<div class="c ${cls}" onclick="pickHistDay('${k}')"><span class="n">${new Date(t).getDate()}</span>` +
-        (es.length ? `<b>${dur(st.work)}</b><span class="tm">${hm(es[0].start).replace(/^0/, "")}-${es[es.length - 1].end ? hm(es[es.length - 1].end).replace(/^0/, "") : "…"}</span>` : "") +
+        (es.length ? `<b>${dur(st.work)}</b>` : "") +
+        (real.length ? `<span class="tm">${hm(real[0].start).replace(/^0/, "")}-${real[real.length - 1].end ? hm(real[real.length - 1].end).replace(/^0/, "") : "…"}</span>` : "") +
+        (fn ? `<span class="tm" style="color:${st.ferieNo ? "var(--bad)" : "var(--ok)"}">${st.ferieNo ? "férié non payé" : real.length ? "férié" : es.length ? "férié payé" : "férié"}</span>` : "") +
         (st.pause >= MIN ? `<span class="tm pz">pause ${shortDur(st.pause)}</span>` : "") +
         (notes ? `<span class="nt">${esc(notes)}</span>` : "") + `</div>`;
     });
@@ -912,6 +1063,7 @@ function openEdit(id) {
     <div class="g2"><div><label>Pause (min)</label><input type="number" min="0" step="5" id="ed-p" value="${pm}"></div>
     <div><label>Projet</label><select id="ed-pr">${D.projects.map(p => `<option value="${p.id}" ${(e ? e.project : D.sel) === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div></div>
     <label>Note</label><input id="ed-n" placeholder="Tâche, lieu, remarque..." value="${esc(e ? e.note : "")}">
+    ${(e && e.kind === "ferie") || ferieName(dkey(s)) ? `<label class="row" style="margin-top:12px;gap:10px;align-items:center;font-size:14px;color:var(--txt)"><input type="checkbox" id="ed-f" style="width:auto" ${e && e.kind === "ferie" ? "checked" : ""}> Férié payé (non travaillé)</label>` : ""}
     <div class="sub small" id="ed-sum" style="margin-top:10px"></div>
     <div class="g2" style="margin-top:16px">
       ${e ? `<button class="btn bad" onclick="delEntry('${e.id}')">Supprimer</button>` : `<button class="btn" onclick="closeSheet()">Annuler</button>`}
@@ -944,6 +1096,7 @@ function saveEdit(id) {
     // replace the pauses by one block of the edited length
     e.pauses = r.pause ? [{s: e.start + 1, e: e.start + 1 + r.pause}] : [];
   }
+  if ($("ed-f")) { if ($("ed-f").checked && ferieName(dkey(e.start))) { e.end = e.start + rawWork(e); e.kind = "ferie"; e.pauses = []; } else delete e.kind; }
   save(); closeSheet(); buzz(20); toast("Enregistré"); render();
 }
 function delEntry(id) {
@@ -1022,6 +1175,7 @@ function shareDayLines(k, st) {
   if (st.pause >= MIN) t += ` (pauses ${dur(st.pause)})`;
   t += "\n";
   st.entries.forEach(e => {
+    if (e.kind === "ferie") { t += `   ${ferieName(k) || "Férié"} : ${ferieLabel(k).toLowerCase()} (non travaillé)\n`; return; }
     const p = Math.round(pauseMs(e, e.end || Date.now()) / MIN);
     t += `   ${hm(e.start)}-${e.end ? hm(e.end) : "en cours"}` + (p ? `, pause ${p} min` : "") +
       (many ? ` · ${proj(e.project).name}` : "") + (e.note ? ` · ${e.note}` : "") + "\n";
@@ -1036,30 +1190,30 @@ function shareHours(kind) {
   if (shP === "d") {
     const st = dayStats(v, now); any = st.work > 0;
     t = `Relevé d'heures du ${new Date(ts).toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long", year: "numeric"})}\n\n` + shareDayLines(v, st);
-    if (pay) t += `\nNet estimé : ${money(netFor(st.work, st.brut) + (st.work > 0 ? +s.prime : 0))}`;
+    if (pay) t += `\nNet estimé : ${money(weekStats(weekStart(ts), now).days[(new Date(ts).getDay() + 6) % 7].net)}`;
   } else if (shP === "w") {
     const ws = weekStart(ts), W = weekStats(ws, now); any = W.total > 0;
     t = `Relevé d'heures, semaine du ${new Date(ws).toLocaleDateString("fr-FR")} au ${new Date(addDays(ws, 6)).toLocaleDateString("fr-FR")}\n\n`;
     W.days.forEach((d, i) => { if (d.work) t += shareDayLines(dkey(addDays(ws, i)), d); });
-    t += `\nTotal : ${dur(W.total)} sur ${W.worked} jour${W.worked > 1 ? "s" : ""}`;
+    t += `\nTotal : ${dur(W.total)} sur ${W.worked} jour${W.worked > 1 ? "s" : ""}` + (W.fer ? ` (dont ${dur(W.fer)} de férié payé, hors heures sup)` : "");
     if (W.over) t += `\nHeures sup : ${otTxt(W)}`;
     if (pay) t += `\nNet estimé : ${money(W.money)}`;
   } else {
     const d0 = new Date(ts), m0 = new Date(d0.getFullYear(), d0.getMonth(), 1).getTime(), m1 = new Date(d0.getFullYear(), d0.getMonth() + 1, 1).getTime();
     t = `Relevé d'heures de ${new Date(m0).toLocaleDateString("fr-FR", {month: "long", year: "numeric"})}\n`;
-    let total = 0, days = 0, net = 0, o25 = 0, o50 = 0;
+    let total = 0, days = 0, net = 0, o25 = 0, o50 = 0, fer = 0;
     for (let ws = weekStart(m0); ws < m1; ws = addDays(ws, 7)) {
       const W = weekStats(ws, now); let wt = "", wTot = 0;
       W.days.forEach((d, i) => {
         const dt = addDays(ws, i); if (dt < m0 || dt >= m1 || !d.work) return;
-        wt += shareDayLines(dkey(dt), d); wTot += d.work; days++; net += d.net;
+        wt += shareDayLines(dkey(dt), d); wTot += d.work; fer += d.fer; if (d.work > d.fer) days++; net += d.net;
       });
       if (!wTot) continue;
       total += wTot; o25 += W.ot25; o50 += W.ot50;
       t += `\nSemaine du ${new Date(ws).toLocaleDateString("fr-FR", {day: "numeric", month: "short"})} : ${dur(wTot)}` + (W.over ? ` (dont sup ${otTxt(W)})` : "") + "\n" + wt;
     }
     any = total > 0;
-    t += `\nTotal du mois : ${dur(total)} sur ${days} jour${days > 1 ? "s" : ""}`;
+    t += `\nTotal du mois : ${dur(total)} sur ${days} jour${days > 1 ? "s" : ""}` + (fer ? ` (dont ${dur(fer)} de férié payé, hors heures sup)` : "");
     if (o25 + o50) t += `\nHeures sup : ${otTxt({ot25: o25, ot50: o50})}`;
     if (pay) t += `\nNet estimé : ${money(net)}`;
   }
@@ -1100,7 +1254,8 @@ function exportCSV() {
   D.entries.filter(e => e.start >= from && e.start < to && e.end).sort((a, b) => a.start - b.start).forEach(e => {
     const w = rawWork(e), r = rateOf(e);
     rows.push([dkey(e.start), JOURS[new Date(e.start).getDay()], hm(e.start), hm(e.end), Math.round(pauseMs(e, e.end) / MIN),
-      num(w / HOUR), dur(w), proj(e.project).name, r ? num(r) : "", r ? num(w / HOUR * r * payFactor() * D.settings.net / 100) : "", e.note || ""]);
+      num(w / HOUR), dur(w), proj(e.project).name, r ? num(r) : "", r ? num(w / HOUR * r * payFactor() * D.settings.net / 100) : "",
+      [e.kind === "ferie" ? ferieLabel(dkey(e.start)) + " (non travaillé)" : isMay1(dkey(e.start)) ? "1er mai : payé double" : "", e.note || ""].filter(Boolean).join(" · ")]);
   });
   if (rows.length === 1) return toast("Aucune session sur cette période");
   const csv = "﻿" + rows.map(r => r.map(c => { c = String(c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(";")).join("\r\n");
@@ -1197,8 +1352,115 @@ function newCheer() { let i; do { i = Math.floor(Math.random() * CHEERS.length);
   if (t.includes("week-end") && (d === 0 || d === 6)) t = "Bon week-end, reposez-vous bien !";
   $("cheer").textContent = t; }
 newCheer();
-window.onNativeResume = () => { newCheer(); render(); renderUpd(); if (Date.now() - updLast > MIN) checkUpdate(false); };
-document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+/* ---------- server backup (one person only) ----------
+   Optional: your own server can keep a copy of the hours for ONE backup code (CLOUD_URL below, empty =
+   feature off; the server refuses any other code). The section stays hidden until someone taps 5 times on "Pointeuse x.y"
+   in Réglages and types the code. After that, each change is sent a few seconds later; one copy per day
+   is kept 90 days on the server. Not in the Play build (no Internet there). */
+const CLOUD_URL = "";  // address of your own backup server, empty = off
+const CLOUD_KEY = "pointeuse.cloud";
+let cloudCfg = (() => { try { return JSON.parse(localStorage.getItem(CLOUD_KEY)) || {}; } catch (e) { return {}; } })();
+var cloudReady;  // var: readable (undefined) from save() before this line runs
+let cloudTimer = 0, cloudBusy = false, cloudTaps = 0, cloudTapAt = 0, cloudOpen = false;
+function cloudSet(o) { Object.assign(cloudCfg, o); localStorage.setItem(CLOUD_KEY, JSON.stringify(cloudCfg)); }
+async function cloudReq(path, opt) {
+  const r = await fetch(CLOUD_URL + path, Object.assign({cache: "no-store"}, opt || {},
+    {headers: {"Authorization": "Bearer " + (opt && opt.code || cloudCfg.code), "Content-Type": "application/json"}}));
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  return {status: r.status, j};
+}
+function cloudTap() {
+  if (PLAY) return;
+  const now = Date.now(); cloudTaps = now - cloudTapAt < 1500 ? cloudTaps + 1 : 1; cloudTapAt = now;
+  if (cloudTaps >= 5) { cloudTaps = 0; cloudOpen = true; renderCloud(); $("cloud-box").scrollIntoView({behavior: "smooth"}); }
+}
+function cloudWhen(t) { const d = new Date(t * 1000); return (dkey(d.getTime()) === dkey(Date.now()) ? "aujourd'hui" : d.toLocaleDateString("fr-FR")) + " à " + hm(d.getTime()); }
+function renderCloud() {
+  const box = $("cloud-box"); if (!box) return;
+  if (PLAY || !(cloudCfg.code || cloudOpen)) { box.style.display = "none"; return; }
+  box.style.display = "";
+  if (!cloudCfg.code) {
+    $("cloud").innerHTML = `<label>Code de sauvegarde</label><input id="cloud-code" placeholder="XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <button class="btn pri full" style="margin-top:12px" onclick="cloudActivate()">Activer</button>
+      <div class="sub small" style="margin-top:10px">Vos heures sont copiées sur un serveur privé après chaque saisie, et peuvent être récupérées sur un nouveau téléphone.</div>`;
+    return;
+  }
+  const st = cloudCfg.err ? `<span style="color:var(--warn,#f59e0b)">${esc(cloudCfg.err)}</span>`
+    : cloudCfg.at ? "Dernier envoi " + cloudWhen(cloudCfg.at) : "Pas encore envoyée";
+  $("cloud").innerHTML = `<div class="sub small">${st}</div>
+    <div class="g2" style="margin-top:12px"><button class="btn pri" onclick="cloudPush(true)">Envoyer maintenant</button><button class="btn" onclick="cloudList()">Récupérer</button></div>
+    <button class="btn full" style="margin-top:10px" onclick="cloudOff()">Désactiver sur ce téléphone</button>
+    <div class="sub small" style="margin-top:10px">Envoi automatique après chaque saisie. Le serveur garde une copie par jour pendant 90 jours.</div>`;
+}
+async function cloudActivate() {
+  const code = $("cloud-code").value.trim().toUpperCase().replace(/\s+/g, "");
+  if (!code) return toast("Tapez le code");
+  try {
+    const r = await cloudReq("/backup", {code});
+    if (r.status === 403 || r.status === 401) return toast("Code refusé");
+    if (r.status !== 200 && r.status !== 404) return toast("Serveur injoignable");
+    cloudSet({code, err: "", at: r.status === 200 ? r.j.at : 0});
+    cloudOpen = false; renderCloud(); toast("Sauvegarde serveur activée");
+    if (r.status === 200 && r.j.n && !D.entries.length) return cloudAsk(r.j);  // new phone: offer to get the hours back
+    cloudPush(false);
+  } catch (e) { toast("Serveur injoignable"); }
+}
+function cloudOff() {
+  if (!confirm("Désactiver la sauvegarde serveur sur ce téléphone ? (les copies déjà envoyées restent sur le serveur)")) return;
+  localStorage.removeItem(CLOUD_KEY); cloudCfg = {}; renderCloud();
+}
+function cloudSoon() {
+  if (!cloudCfg.code || PLAY) return;
+  cloudSet({dirty: true});
+  clearTimeout(cloudTimer); cloudTimer = setTimeout(() => cloudPush(false), 4000);
+}
+async function cloudPush(manual) {
+  if (!cloudCfg.code || PLAY || cloudBusy) return;
+  if (!manual && !cloudCfg.dirty) return;
+  cloudBusy = true;
+  try {
+    const r = await cloudReq("/backup", {method: "PUT", body: JSON.stringify(D)});
+    if (r.status === 200) { cloudSet({at: r.j.at, dirty: false, err: ""}); if (manual) toast("Envoyée sur le serveur"); }
+    else if (r.status === 409) { cloudSet({dirty: false, err: "Le serveur a " + r.j.n + " sessions, ce téléphone aucune : utilisez Récupérer"}); if (manual) toast("Rien envoyé : téléphone vide"); }
+    else if (r.status === 403) cloudSet({err: "Code refusé par le serveur"});
+    else cloudSet({err: "Erreur serveur " + r.status});
+  } catch (e) { if (manual) toast("Pas de connexion, réessai plus tard"); }
+  cloudBusy = false; renderCloud();
+}
+async function cloudList() {
+  try {
+    const r = await cloudReq("/list");
+    if (r.status !== 200) return toast("Serveur : " + (r.j.error || r.status));
+    if (!r.j.days.length) return toast("Aucune sauvegarde sur le serveur");
+    openSheet(`<h3 style="margin:0 0 12px">Récupérer une sauvegarde</h3>` + r.j.days.slice(0, 30).map(d =>
+      `<button class="btn full" style="margin-top:8px;text-align:left" onclick="cloudGet('${d.day}')">${new Date(d.day + "T12:00").toLocaleDateString("fr-FR", {weekday: "short", day: "numeric", month: "short"})} : ${d.n} sessions</button>`).join("")
+      + `<button class="btn full" style="margin-top:14px" onclick="closeSheet()">Fermer</button>`);
+  } catch (e) { toast("Serveur injoignable"); }
+}
+async function cloudGet(day) {
+  try {
+    const r = await cloudReq("/backup?day=" + day);
+    if (r.status !== 200) return toast("Serveur : " + (r.j.error || r.status));
+    closeSheet(); cloudAsk(r.j);
+  } catch (e) { toast("Serveur injoignable"); }
+}
+function cloudAsk(doc) {
+  const d = doc.data;
+  if (!d || !Array.isArray(d.entries) || !Array.isArray(d.projects)) return toast("Sauvegarde invalide");
+  if (!confirm(`Remplacer les données de ce téléphone par la sauvegarde du serveur (${d.entries.length} sessions, ${cloudWhen(doc.at)}) ?`)) return;
+  D = Object.assign(defaults(), d); D.settings = Object.assign(defaults().settings, d.settings);
+  FRESH = false; applyTheme(D.settings.theme); save(); toast("Sauvegarde récupérée"); go("home");
+}
+cloudReady = true;
+window.addEventListener("online", () => cloudPush(false));
+renderCloud();
+if (cloudCfg.dirty) cloudPush(false);  // changes made offline last time
+
+window.onNativeResume = () => { newCheer(); if (hiddenAt && Date.now() - hiddenAt > 15 * MIN) formReset(); render(); renderUpd(); if (Date.now() - updLast > MIN) checkUpdate(false); cloudPush(false); };
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) { if (hiddenAt && Date.now() - hiddenAt > 15 * MIN) formReset(); hiddenAt = 0; render(); }
+  else { hiddenAt = Date.now(); if (cloudCfg.dirty) cloudPush(false); }
+});
 setInterval(tickClock, 1000); tickClock();
 if (N) try { N.cancelNotify(); } catch (e) {}
 if (N && N.openedForUpdate) try { if (N.openedForUpdate()) go("home"); } catch (e) {}

@@ -200,7 +200,8 @@ self.addEventListener("activate", e => e.waitUntil(caches.keys()
   .then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 /* Network first (always the latest version), cache when offline or the network is too slow */
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  const u = new URL(e.request.url);
+  if (e.request.method !== "GET" || u.origin !== location.origin || u.pathname.startsWith("/pointeuse-backup/")) return;
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
   e.respondWith(fetch(e.request, {signal: ctl.signal, cache: "no-cache"}).then(r => {
     clearTimeout(t);
@@ -239,6 +240,13 @@ def publish():
 if __name__ == "__main__":
     v = build()
     print(f"Pointeuse web {v} -> {OUT}")
+    # Mandatory: the built page must pass pointeuse/tests/test_app.js before it can go online.
+    r = subprocess.run(["node", os.path.join(APP, "tests", "test_app.js"), os.path.join(OUT, "index.html")],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+    if r.returncode != 0:
+        sys.stderr.write(r.stdout + r.stderr + "\nTests en échec : rien n'a été publié.\n")
+        sys.exit(1)
+    print("Tests OK")
     if "--publish" in sys.argv:
         print("En ligne :", publish())
         print("QR code :", os.path.join(HERE, "qr-iphone.png"))

@@ -174,7 +174,18 @@ def gradle_build(task="assembleDirectRelease"):
     return os.path.join(HERE, "app", "build", "outputs", "apk", "direct", "release", "app-direct-release.apk")
 
 
+def run_tests(page=None):
+    """Mandatory before every build: pointeuse/tests/test_app.js runs the page with a fake phone.
+    Pointeuse 2.3 was published untested and crashed at startup on every phone. No way to skip it."""
+    cmd = ["node", os.path.join(APP, "tests", "test_app.js")] + ([page] if page else [])
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+    if r.returncode != 0:
+        sys.stderr.write(r.stdout + r.stderr + "\nTests en échec : rien n'a été construit ni publié.\n")
+        sys.exit(1)
+
+
 def main():
+    run_tests()  # before the version bump: a failed test leaves everything as it was
     if "--bump" in sys.argv:
         bump()
     code, name = version()
